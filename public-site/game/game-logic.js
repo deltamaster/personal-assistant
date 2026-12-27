@@ -8,17 +8,16 @@
   const TICKS = 36;
   const INCIDENTS = ["scan", "disk", "power", "dns"];
 
-  const LOCKED = ["visitor", "ddns", "publicIp", "ont", "oldPc", "web"];
+  const LOCKED = ["visitor", "ddns", "ont", "oldPc", "web"];
   const PLACEABLE = ["firewall", "https", "backup", "ddnsClient"];
   const SOFTWARE = ["web", "firewall", "https", "ddnsClient"];
   const PC_HOSTED = ["firewall", "https", "ddnsClient"];
   // 光猫 sits on the home/public boundary; the public IP lives on it. Neither moves.
-  const FIXED = ["ont", "publicIp"];
+  const FIXED = ["ont"];
 
   const DEFAULT_POSITIONS = {
     visitor: { x: 4, y: 42 },
-    ddns: { x: 18, y: 14 },
-    publicIp: { x: 39, y: 14 },
+    ddns: { x: 18, y: 16 },
     ont: { x: 39, y: 40 },
     oldPc: { x: 62, y: 18 },
     web: { x: 66, y: 48 },
@@ -53,8 +52,7 @@
   function defaultConnections() {
     return [
       { from: "visitor", to: "ddns", kind: "traffic" },
-      { from: "ddns", to: "publicIp", kind: "traffic" },
-      { from: "publicIp", to: "ont", kind: "traffic" },
+      { from: "ddns", to: "ont", kind: "lookup" },
       { from: "ont", to: "web", kind: "traffic" },
     ];
   }
@@ -134,19 +132,16 @@
       return t("why.visitorLan");
     }
     if (has("backup") && !has("oldPc") && !has("web")) return t("why.backupNotOrigin");
-    if (has("publicIp") && (has("oldPc") || has("web") || has("firewall") || has("https"))) {
-      return t("why.needPortMap");
-    }
-    if (has("https") && (has("ddns") || has("visitor") || has("publicIp"))) return t("why.httpsOnDns");
-    if (has("firewall") && (has("ddns") || has("visitor") || has("publicIp"))) return t("why.firewallDns");
+    if (has("ont") && (has("firewall") || has("https"))) return null;
+    if (has("https") && (has("ddns") || has("visitor"))) return t("why.httpsOnDns");
+    if (has("firewall") && (has("ddns") || has("visitor"))) return t("why.firewallDns");
     if (has("ddnsClient") && !(has("ddns") || has("oldPc") || has("web"))) return t("why.ddnsClient");
-    if (from === "web" && (has("visitor") || has("publicIp") || has("ddns"))) return t("why.reverse");
-    if (from === "oldPc" && (has("visitor") || has("publicIp") || has("ddns"))) return t("why.reverse");
+    if (from === "web" && (has("visitor") || has("ddns"))) return t("why.reverse");
+    if (from === "oldPc" && (has("visitor") || has("ddns"))) return t("why.reverse");
 
     const trafficPairs = [
       ["visitor", "ddns"],
-      ["ddns", "publicIp"],
-      ["publicIp", "ont"],
+      ["ddns", "ont"],
       ["ont", "oldPc"],
       ["ont", "web"],
       ["ont", "firewall"],
@@ -178,6 +173,8 @@
   }
 
   function edgeKind(from, to) {
+    const pair = [from, to];
+    if (pair.includes("ddns") && (pair.includes("ont") || pair.includes("visitor"))) return "lookup";
     const depend = ["backup", "ddnsClient"];
     if (depend.includes(from) || depend.includes(to)) return "depend";
     if ((from === "oldPc" || to === "oldPc") && (from === "https" || to === "https" || from === "firewall" || to === "firewall")) {
@@ -213,7 +210,7 @@
 
   function neighbors(connections, id) {
     return connections
-      .filter((edge) => edge.kind === "traffic" && edge.from === id)
+      .filter((edge) => (edge.kind === "traffic" || edge.kind === "lookup") && edge.from === id)
       .map((edge) => edge.to);
   }
 
@@ -436,7 +433,7 @@
     if (!model.reaches) {
       return {
         title: "访客到不了网站服务",
-        cause: "当前连线没有形成「访客 → 域名 → 公网 IP → 光猫 → 网站服务」的通路。",
+        cause: "当前连线没有形成「访客 → 域名 → 光猫 → 网站服务」的通路。",
         impact: "可用性 " + pct + "。组件放上画布还不够，线要自己接。",
         next: "把缺的那一跳接上。DNS 不能直接连电脑里的网站服务。",
         lesson: "对外服务先要有一条说得清的入口路径。",
@@ -502,14 +499,23 @@
   function deserialize(raw) {
     if (!raw || raw.schemaVersion !== SCHEMA_VERSION) return defaultState();
     const placed = Array.isArray(raw.placed) ? raw.placed.filter((id) => PLACEABLE.includes(id)) : [];
-    const connections = Array.isArray(raw.connections)
+    let connections = Array.isArray(raw.connections)
       ? raw.connections.filter((edge) => edge && typeof edge.from === "string" && typeof edge.to === "string")
       : defaultConnections();
+    // Older saves routed DNS through a separate public IP node.
+    if (connections.some((edge) => edge.from === "publicIp" || edge.to === "publicIp")) {
+      connections = connections.filter((edge) => edge.from !== "publicIp" && edge.to !== "publicIp");
+      if (!connections.some((edge) => (edge.from === "ddns" && edge.to === "ont") || (edge.from === "ont" && edge.to === "ddns"))) {
+        connections.push({ from: "ddns", to: "ont", kind: "lookup" });
+      }
+    }
+    const positions = { ...DEFAULT_POSITIONS, ...(raw.positions || {}), ont: { ...DEFAULT_POSITIONS.ont } };
+    delete positions.publicIp;
     return {
       schemaVersion: SCHEMA_VERSION,
       placed,
       connections,
-      positions: { ...DEFAULT_POSITIONS, ...(raw.positions || {}), ont: { ...DEFAULT_POSITIONS.ont }, publicIp: { ...DEFAULT_POSITIONS.publicIp } },
+      positions,
       selectedId: raw.selectedId || null,
     };
   }

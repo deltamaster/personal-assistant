@@ -109,18 +109,36 @@ test("save roundtrip keeps schemaVersion 2", () => {
 
 test("connecting an existing pair again removes the link", () => {
   const state = logic.defaultState();
-  const result = logic.tryConnect(state, "ont", "publicIp", t);
+  const result = logic.tryConnect(state, "ont", "ddns", t);
   assert.equal(result.ok, true);
   assert.equal(result.removed, true);
-  assert.equal(result.state.connections.some((edge) => edge.from === "publicIp" && edge.to === "ont"), false);
+  assert.equal(result.state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont"), false);
 });
 
-test("optical modem and public IP cannot move", () => {
+test("optical modem cannot move and DNS links straight to it", () => {
   const state = logic.defaultState();
+  assert.equal(logic.LOCKED.includes("publicIp"), false);
   assert.deepEqual(logic.moveComponent(state, "ont", { x: 10, y: 10 }).positions.ont, state.positions.ont);
-  assert.deepEqual(logic.moveComponent(state, "publicIp", { x: 10, y: 10 }).positions.publicIp, state.positions.publicIp);
-  const loaded = logic.deserialize({ schemaVersion: 2, placed: [], connections: [], positions: { ont: { x: 5, y: 80 } } });
+  assert.equal(state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont" && edge.kind === "lookup"), true);
+  const loaded = logic.deserialize({
+    schemaVersion: 2,
+    placed: [],
+    connections: [
+      { from: "ddns", to: "publicIp", kind: "traffic" },
+      { from: "publicIp", to: "ont", kind: "traffic" },
+    ],
+    positions: { ont: { x: 5, y: 80 }, publicIp: { x: 20, y: 20 } },
+  });
   assert.deepEqual(loaded.positions.ont, logic.DEFAULT_POSITIONS.ont);
+  assert.equal(loaded.positions.publicIp, undefined);
+  assert.deepEqual(loaded.connections, [{ from: "ddns", to: "ont", kind: "lookup" }]);
+});
+
+test("simulation frames report availability for the timeline", () => {
+  const result = logic.simulate(logic.defaultState(), { incident: "disk", seed: 2 });
+  assert.equal(result.frames.length, logic.TICKS);
+  assert.equal(result.frames.every((frame) => frame.ok + frame.fail > 0), true);
+  assert.equal(result.frames.some((frame) => frame.fail > 0), true);
 });
 
 test("clearing connections removes every link on a component", () => {

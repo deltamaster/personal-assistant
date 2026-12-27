@@ -68,10 +68,13 @@
     saveNote.textContent = persisted ? t("save.ok") : t("save.memory");
   }
 
+  let bannerTimer = 0;
   function showBanner(text, bad) {
+    window.clearTimeout(bannerTimer);
     banner.hidden = !text;
     banner.textContent = text || "";
     banner.style.borderColor = bad ? "var(--magenta)" : "var(--cyan)";
+    if (text) bannerTimer = window.setTimeout(() => { banner.hidden = true; }, 3000);
   }
 
   function canvasPoint(event) {
@@ -129,7 +132,7 @@
       const pos = state.positions[id] || logic.DEFAULT_POSITIONS[id];
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "node" + (logic.isSoftware(id) ? " is-soft" : "") + (id === "publicIp" ? " is-ip" : "") + (logic.FIXED.includes(id) ? " is-fixed" : "");
+      btn.className = "node" + (logic.isSoftware(id) ? " is-soft" : "") + (logic.FIXED.includes(id) ? " is-fixed" : "");
       btn.style.left = pos.x + "%";
       btn.style.top = pos.y + "%";
       btn.dataset.id = id;
@@ -209,6 +212,54 @@
     menu.hidden = true;
   }
 
+  // Ports stick out past the node box and wires cross over nodes, so fall back to
+  // the nearest node within a few pixels of the release point.
+  function nodeAt(x, y) {
+    const target = document.elementFromPoint(x, y);
+    const direct = target && target.closest("[data-id]");
+    if (direct && nodesEl.contains(direct)) return direct;
+    let best = null;
+    let bestDist = 14;
+    nodesEl.querySelectorAll("[data-id]").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const dx = Math.max(r.left - x, 0, x - r.right);
+      const dy = Math.max(r.top - y, 0, y - r.bottom);
+      const dist = Math.hypot(dx, dy);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = el;
+      }
+    });
+    return best;
+  }
+
+  function renderTimeline(sim) {
+    const box = document.getElementById("timeline");
+    const track = document.getElementById("timeline-track");
+    const events = document.getElementById("timeline-events");
+    if (!sim) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    track.innerHTML = "";
+    sim.frames.forEach((frame) => {
+      const cell = document.createElement("i");
+      const down = frame.fail > 0;
+      cell.className = down ? "down" : "up";
+      cell.title = (frame.tick + 1) + " · " + (down ? t("timeline.down") : t("timeline.up"));
+      track.appendChild(cell);
+    });
+    events.innerHTML = "";
+    sim.timeline.filter((item) => item.tick > 0).forEach((item) => {
+      const li = document.createElement("li");
+      li.textContent = item.tick + " · " + item.text;
+      events.appendChild(li);
+    });
+    document.getElementById("timeline-summary").textContent =
+      t("incident." + sim.incident + ".name") + " · " + Math.round(sim.availability * 100) + "%";
+  }
+
   function renderWires() {
     wiresEl.innerHTML = "";
     state.connections.forEach((edge) => {
@@ -224,7 +275,7 @@
       path.setAttribute("d", d);
       path.setAttribute(
         "class",
-        "wire" + (edge.kind === "depend" ? " depend" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
+        "wire" + (edge.kind === "depend" ? " depend" : "") + (edge.kind === "lookup" ? " lookup" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
       );
       const cut = () => {
         state = logic.disconnect(state, edge.from, edge.to);
@@ -327,9 +378,22 @@
   function startPaletteDrag(event, id) {
     if (state.placed.includes(id) || running) return;
     if (event.cancelable) event.preventDefault();
+    const ghost = document.createElement("div");
+    ghost.className = "drag-ghost";
+    ghost.innerHTML = ICONS[id];
+    document.body.appendChild(ghost);
+    const placeGhost = (ev) => {
+      ghost.style.left = ev.clientX + "px";
+      ghost.style.top = ev.clientY + "px";
+    };
+    placeGhost(event);
     trackPointer(
-      () => canvas.classList.add("is-drop"),
       (ev) => {
+        canvas.classList.add("is-drop");
+        placeGhost(ev);
+      },
+      (ev) => {
+        ghost.remove();
         canvas.classList.remove("is-drop");
         const rect = canvas.getBoundingClientRect();
         if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
@@ -358,8 +422,7 @@
       trackPointer(
         () => {},
         (ev, cancelled) => {
-          const target = document.elementFromPoint(ev.clientX, ev.clientY);
-          const node = target && target.closest("[data-id]");
+          const node = nodeAt(ev.clientX, ev.clientY);
           if (node && connectFrom) finishConnect(node.dataset.id);
           else if (cancelled) {
             connectFrom = null;
@@ -490,6 +553,7 @@
     metricsEl.hidden = true;
     runLog.innerHTML = "";
     clearPackets();
+    renderTimeline(null);
     runStatus.textContent = t("run.idle");
     showBanner("", false);
     render();
@@ -569,6 +633,7 @@
         lastFlags = sim.frames[sim.frames.length - 1].flags;
         render();
         showResult(sim);
+        renderTimeline(sim);
         runStatus.textContent = sim.postmortem.title;
         return;
       }
@@ -593,8 +658,13 @@
     if (event.target.closest("#canvas")) event.preventDefault();
   });
   document.addEventListener("pointerdown", (event) => {
-    if (!menu.hidden && !event.target.closest("#ctx-menu")) hideMenu();
-  });
+    const el = event.target instanceof Element ? event.target : event.target.parentElement;
+    if (!menu.hidden && !(el && el.closest("#ctx-menu"))) hideMenu();
+  }, true);
+  document.addEventListener("click", (event) => {
+    const el = event.target instanceof Element ? event.target : event.target.parentElement;
+    if (!menu.hidden && !(el && el.closest("#ctx-menu"))) hideMenu();
+  }, true);
   document.addEventListener("selectstart", (event) => {
     const el = event.target instanceof Element ? event.target : event.target.parentElement;
     if (el && el.closest("main, .top")) event.preventDefault();

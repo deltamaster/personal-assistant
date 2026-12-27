@@ -127,6 +127,7 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 .wires { width: 100%; height: 100%; }
 .wire { fill: none; stroke: rgba(0, 240, 255, 0.75); stroke-width: 2; cursor: pointer; pointer-events: stroke; }
 .wire.depend { stroke: rgba(252, 238, 10, 0.75); stroke-dasharray: 5 4; }
+.wire.lookup { stroke-dasharray: 6 5; }
 .wire.is-hot { stroke: var(--yellow); stroke-width: 3; }
 .wire-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; pointer-events: stroke; }
 
@@ -159,8 +160,6 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 .node.is-bad { border-color: var(--bad); }
 .node.is-soft { width: 42px; height: 42px; }
 .node.is-soft svg { width: 22px; height: 22px; }
-.node.is-ip { width: 36px; height: 36px; }
-.node.is-ip svg { width: 18px; height: 18px; }
 .node.is-fixed { cursor: default; }
 .node .kill {
   position: absolute;
@@ -259,7 +258,9 @@ body {
 .result[hidden],
 .banner[hidden],
 .palette[hidden],
-.inspector[hidden] {
+.inspector[hidden],
+.ctx-menu[hidden],
+.timeline[hidden] {
   display: none !important;
 }
 
@@ -275,7 +276,38 @@ body {
 .result .grade.pass { color: var(--ok); }
 .result .grade.barely { color: var(--yellow); }
 .result .grade.fail { color: var(--bad); }
-.banner { margin: 0; padding: 0.45rem 0.6rem; border: 1px solid var(--magenta); }
+.banner {
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0.55rem;
+  z-index: 3;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--magenta);
+  background: rgba(5, 8, 16, 0.92);
+  pointer-events: none;
+}
+.drag-ghost {
+  position: fixed;
+  z-index: 10;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border: 1px solid var(--yellow);
+  background: #081018;
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.drag-ghost svg { width: 22px; height: 22px; }
+.timeline { margin-top: 0.55rem; }
+.timeline-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; }
+.timeline-track { display: flex; gap: 2px; margin-top: 0.3rem; height: 14px; }
+.timeline-track i { flex: 1; background: var(--ok); }
+.timeline-track i.down { background: var(--bad); }
+.timeline-events { margin: 0.35rem 0 0; padding-left: 1.1rem; color: var(--muted); font-size: 0.75rem; }
 .model { color: var(--muted); }
 .model ul { padding-left: 1.1rem; }
 

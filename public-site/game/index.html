@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=8" />
+    <link rel="stylesheet" href="/game/game.css?v=9" />
   </head>
   <body>
     <header class="top">
@@ -36,8 +36,6 @@
         <p class="goal" data-i18n="goal">过关：外部能稳定访问，并且有一份可恢复的备份。</p>
       </section>
 
-      <p class="banner" id="banner" hidden></p>
-
       <section class="board">
         <section class="canvas-panel">
           <div class="toolbar">
@@ -53,6 +51,15 @@
             <svg class="wires" id="wires"></svg>
             <div class="packets" id="packets"></div>
             <div class="nodes" id="nodes"></div>
+            <p class="banner" id="banner" hidden></p>
+          </div>
+          <div class="timeline" id="timeline" hidden>
+            <div class="timeline-head">
+              <span data-i18n="timeline.title">上次运行</span>
+              <span id="timeline-summary"></span>
+            </div>
+            <div class="timeline-track" id="timeline-track"></div>
+            <ul class="timeline-events" id="timeline-events"></ul>
           </div>
           <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。连过的两个组件再连一次就断开。右键打开菜单。</p>
         </section>
@@ -91,8 +98,8 @@
       </details>
     </main>
 
-    <script src="/game/strings.js?v=8"></script>
-    <script src="/game/game-logic.js?v=8"></script>
-    <script src="/game/game.js?v=8"></script>
+    <script src="/game/strings.js?v=9"></script>
+    <script src="/game/game-logic.js?v=9"></script>
+    <script src="/game/game.js?v=9"></script>
   </body>
 </html>
