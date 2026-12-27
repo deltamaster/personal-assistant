@@ -53,6 +53,7 @@
     return [
       { from: "visitor", to: "ddns", kind: "traffic" },
       { from: "ddns", to: "ont", kind: "lookup" },
+      { from: "visitor", to: "ont", kind: "traffic" },
       { from: "ont", to: "web", kind: "traffic" },
     ];
   }
@@ -128,7 +129,7 @@
     if (has("ddns") && (has("oldPc") || has("web") || has("firewall") || has("https"))) {
       return t("why.dnsDirectPc");
     }
-    if (has("visitor") && (has("oldPc") || has("web") || has("ont") || has("firewall") || has("https"))) {
+    if (has("visitor") && (has("oldPc") || has("web") || has("firewall") || has("https"))) {
       return t("why.visitorLan");
     }
     if (has("backup") && !has("oldPc") && !has("web")) return t("why.backupNotOrigin");
@@ -141,6 +142,7 @@
 
     const trafficPairs = [
       ["visitor", "ddns"],
+      ["visitor", "ont"],
       ["ddns", "ont"],
       ["ont", "oldPc"],
       ["ont", "web"],
@@ -502,6 +504,14 @@
     let connections = Array.isArray(raw.connections)
       ? raw.connections.filter((edge) => edge && typeof edge.from === "string" && typeof edge.to === "string")
       : defaultConnections();
+    // Saves from before the solid visitor-to-modem request line.
+    const hasRequestLine = connections.some(
+      (edge) => (edge.from === "visitor" && edge.to === "ont") || (edge.from === "ont" && edge.to === "visitor")
+    );
+    const looksLikeOldDefault = connections.some(
+      (edge) => edge.from === "ddns" && (edge.to === "ont" || edge.to === "publicIp")
+    );
+    if (!hasRequestLine && looksLikeOldDefault) connections.push({ from: "visitor", to: "ont", kind: "traffic" });
     // Older saves routed DNS through a separate public IP node.
     if (connections.some((edge) => edge.from === "publicIp" || edge.to === "publicIp")) {
       connections = connections.filter((edge) => edge.from !== "publicIp" && edge.to !== "publicIp");

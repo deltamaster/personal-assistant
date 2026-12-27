@@ -120,6 +120,8 @@ test("optical modem cannot move and DNS links straight to it", () => {
   assert.equal(logic.LOCKED.includes("publicIp"), false);
   assert.deepEqual(logic.moveComponent(state, "ont", { x: 10, y: 10 }).positions.ont, state.positions.ont);
   assert.equal(state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont" && edge.kind === "lookup"), true);
+  assert.equal(state.connections.some((edge) => edge.from === "visitor" && edge.to === "ont" && edge.kind === "traffic"), true);
+  assert.equal(logic.tryConnect(logic.disconnect(state, "visitor", "ont"), "visitor", "ont", t).ok, true);
   const loaded = logic.deserialize({
     schemaVersion: 2,
     placed: [],
@@ -131,7 +133,10 @@ test("optical modem cannot move and DNS links straight to it", () => {
   });
   assert.deepEqual(loaded.positions.ont, logic.DEFAULT_POSITIONS.ont);
   assert.equal(loaded.positions.publicIp, undefined);
-  assert.deepEqual(loaded.connections, [{ from: "ddns", to: "ont", kind: "lookup" }]);
+  assert.deepEqual(loaded.connections, [
+    { from: "visitor", to: "ont", kind: "traffic" },
+    { from: "ddns", to: "ont", kind: "lookup" },
+  ]);
 });
 
 test("simulation frames report availability for the timeline", () => {

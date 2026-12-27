@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=9" />
+    <link rel="stylesheet" href="/game/game.css?v=12" />
   </head>
   <body>
     <header class="top">
@@ -45,13 +45,20 @@
             <button type="button" class="btn" id="reset-btn" data-i18n="run.reset">重来</button>
           </div>
           <div class="canvas" id="canvas" tabindex="0">
-            <div class="zone zone-public" data-i18n="zone.public">公网</div>
-            <div class="zone zone-home" data-i18n="zone.home">家里</div>
-            <div class="pc-box" id="pc-box"></div>
-            <svg class="wires" id="wires"></svg>
-            <div class="packets" id="packets"></div>
-            <div class="nodes" id="nodes"></div>
+            <div class="world" id="world">
+              <div class="zone zone-public" data-i18n="zone.public">公网</div>
+              <div class="zone zone-home" data-i18n="zone.home">家里</div>
+              <div class="pc-box" id="pc-box"></div>
+              <svg class="wires" id="wires"></svg>
+              <div class="packets" id="packets"></div>
+              <div class="nodes" id="nodes"></div>
+            </div>
             <p class="banner" id="banner" hidden></p>
+            <div class="view-tools">
+              <button type="button" class="btn" id="zoom-in" aria-label="放大">+</button>
+              <button type="button" class="btn" id="zoom-out" aria-label="缩小">−</button>
+              <button type="button" class="btn" id="zoom-reset" data-i18n="canvas.fit">复位</button>
+            </div>
           </div>
           <div class="timeline" id="timeline" hidden>
             <div class="timeline-head">
@@ -98,8 +105,8 @@
       </details>
     </main>
 
-    <script src="/game/strings.js?v=9"></script>
-    <script src="/game/game-logic.js?v=9"></script>
-    <script src="/game/game.js?v=9"></script>
+    <script src="/game/strings.js?v=12"></script>
+    <script src="/game/game-logic.js?v=12"></script>
+    <script src="/game/game.js?v=12"></script>
   </body>
 </html>

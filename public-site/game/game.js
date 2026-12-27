@@ -2,6 +2,7 @@
   const t = window.GameStrings.t;
   const logic = window.GameLogic;
   const canvas = document.getElementById("canvas");
+  const world = document.getElementById("world");
   const nodesEl = document.getElementById("nodes");
   const wiresEl = document.getElementById("wires");
   const packetsEl = document.getElementById("packets");
@@ -77,11 +78,45 @@
     if (text) bannerTimer = window.setTimeout(() => { banner.hidden = true; }, 3000);
   }
 
+  const WORLD = { w: 920, h: 620 };
+  const view = { x: 0, y: 0, scale: 1 };
+
+  function applyView() {
+    world.style.transform = "translate(" + view.x + "px, " + view.y + "px) scale(" + view.scale + ")";
+  }
+
+  function fitView() {
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight;
+    const fit = Math.min(cw / WORLD.w, ch / WORLD.h);
+    // Phones start closer in, otherwise icons shrink too far to tap; pan shows the rest.
+    view.scale = cw < 700 ? Math.max(fit, 0.78) : fit;
+    // Phones cannot fit the world at a tappable scale; start on the visitor side so the request path is on screen.
+    view.x = cw < 700 ? 12 : (cw - WORLD.w * view.scale) / 2;
+    view.y = (ch - WORLD.h * view.scale) / 2;
+    applyView();
+  }
+
+  function zoomAt(clientX, clientY, nextScale) {
+    const rect = canvas.getBoundingClientRect();
+    const scale = Math.max(0.35, Math.min(2.4, nextScale));
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const wx = (px - view.x) / view.scale;
+    const wy = (py - view.y) / view.scale;
+    view.scale = scale;
+    view.x = px - wx * scale;
+    view.y = py - wy * scale;
+    applyView();
+  }
+
   function canvasPoint(event) {
     const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left - view.x) / view.scale;
+    const y = (event.clientY - rect.top - view.y) / view.scale;
     return {
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
+      x: (x / WORLD.w) * 100,
+      y: (y / WORLD.h) * 100,
     };
   }
 
@@ -152,6 +187,7 @@
         btn.appendChild(close);
       }
       btn.addEventListener("pointerdown", (event) => startNodePointer(event, id));
+      btn.addEventListener("click", (event) => selectFromClick(event, id));
       btn.addEventListener("contextmenu", (event) => openMenu(event, id));
       nodesEl.appendChild(btn);
     });
@@ -168,6 +204,7 @@
     if (lastFlags.powerDown || lastFlags.diskDead) handle.classList.add("is-bad");
     handle.innerHTML = ICONS.oldPc + '<i class="port" data-port="oldPc"></i>';
     handle.addEventListener("pointerdown", (event) => startNodePointer(event, "oldPc"));
+    handle.addEventListener("click", (event) => selectFromClick(event, "oldPc"));
     handle.addEventListener("contextmenu", (event) => openMenu(event, "oldPc"));
     nodesEl.appendChild(handle);
   }
@@ -233,7 +270,7 @@
     return best;
   }
 
-  function renderTimeline(sim) {
+  function renderTimeline(sim, upto) {
     const box = document.getElementById("timeline");
     const track = document.getElementById("timeline-track");
     const events = document.getElementById("timeline-events");
@@ -241,23 +278,35 @@
       box.hidden = true;
       return;
     }
+    const shown = upto == null ? sim.frames.length : upto;
     box.hidden = false;
     track.innerHTML = "";
-    sim.frames.forEach((frame) => {
+    for (let i = 0; i < sim.frames.length; i += 1) {
       const cell = document.createElement("i");
-      const down = frame.fail > 0;
-      cell.className = down ? "down" : "up";
-      cell.title = (frame.tick + 1) + " · " + (down ? t("timeline.down") : t("timeline.up"));
+      if (i >= shown) cell.className = "pending";
+      else {
+        const down = sim.frames[i].fail > 0;
+        cell.className = down ? "down" : "up";
+        cell.title = sim.frames[i].tick + " · " + (down ? t("timeline.down") : t("timeline.up"));
+      }
       track.appendChild(cell);
-    });
+    }
+    const tick = shown > 0 ? sim.frames[shown - 1].tick : 0;
     events.innerHTML = "";
-    sim.timeline.filter((item) => item.tick > 0).forEach((item) => {
+    sim.timeline.filter((item) => item.tick > 0 && item.tick <= tick).forEach((item) => {
       const li = document.createElement("li");
       li.textContent = item.tick + " · " + item.text;
       events.appendChild(li);
     });
+    let ok = 0;
+    let fail = 0;
+    sim.frames.slice(0, shown).forEach((frame) => {
+      ok += frame.ok;
+      fail += frame.fail;
+    });
+    const avail = ok + fail ? Math.round((ok / (ok + fail)) * 100) + "%" : "—";
     document.getElementById("timeline-summary").textContent =
-      t("incident." + sim.incident + ".name") + " · " + Math.round(sim.availability * 100) + "%";
+      shown >= sim.frames.length ? t("incident." + sim.incident + ".name") + " · " + avail : avail;
   }
 
   function renderWires() {
@@ -278,6 +327,7 @@
         "wire" + (edge.kind === "depend" ? " depend" : "") + (edge.kind === "lookup" ? " lookup" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
       );
       const cut = () => {
+        if (panMoved) return;
         state = logic.disconnect(state, edge.from, edge.to);
         selectedWire = null;
         persist();
@@ -300,8 +350,14 @@
     }
     inspector.hidden = false;
     const links = state.connections.filter((edge) => edge.from === id || edge.to === id);
-    inspectorBody.innerHTML = "<h3></h3><p class='role'></p><p class='risk'></p><div class='links'></div>";
+    inspectorBody.innerHTML = "<div class='inspector-head'><h3></h3><button type='button' class='btn inspector-close'></button></div><p class='role'></p><p class='risk'></p><div class='links'></div>";
     inspectorBody.querySelector("h3").textContent = t("comp." + id + ".name");
+    inspectorBody.querySelector(".inspector-close").textContent = t("inspector.close");
+    inspectorBody.querySelector(".inspector-close").addEventListener("click", () => {
+      state = { ...state, selectedId: null };
+      persist();
+      render();
+    });
     inspectorBody.querySelector(".role").textContent = t("comp." + id + ".role");
     inspectorBody.querySelector(".risk").textContent = t("comp." + id + ".risk");
     const box = inspectorBody.querySelector(".links");
@@ -401,6 +457,14 @@
         }
       }
     );
+  }
+
+  function selectFromClick(event, id) {
+    if (running || connectMode || panMoved) return;
+    if (event.target.closest(".kill, .port")) return;
+    state = { ...state, selectedId: id };
+    if (!desktop()) palette.hidden = true;
+    render();
   }
 
   function startNodePointer(event, id) {
@@ -627,6 +691,7 @@
     inspector.hidden = true;
     const sim = logic.simulate(state, { seed: logic.newSeed() });
     let index = 0;
+    renderTimeline(sim, 0);
     function step() {
       if (index >= sim.frames.length) {
         running = false;
@@ -648,6 +713,7 @@
       }
       renderNodes();
       renderWires();
+      renderTimeline(sim, index + 1);
       index += 1;
       window.setTimeout(step, 160);
     }
@@ -673,10 +739,74 @@
     document.addEventListener(name, (event) => event.preventDefault());
   });
 
+  let panMoved = false;
+  function startPan(event) {
+    if (event.button && event.button !== 0) return;
+    if (event.target.closest(".node, .banner, .view-tools, .kill, .port")) return;
+    const origin = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y };
+    panMoved = false;
+    trackPointer(
+      (ev) => {
+        const dx = ev.clientX - origin.x;
+        const dy = ev.clientY - origin.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) panMoved = true;
+        if (!panMoved) return;
+        view.x = origin.vx + dx;
+        view.y = origin.vy + dy;
+        applyView();
+      },
+      () => {
+        if (!panMoved) {
+          state = { ...state, selectedId: null };
+          render();
+          return;
+        }
+        window.setTimeout(() => { panMoved = false; }, 400);
+      }
+    );
+  }
+
+  canvas.addEventListener("pointerdown", startPan);
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const factor = event.deltaY < 0 ? 1.08 : 0.92;
+    zoomAt(event.clientX, event.clientY, view.scale * factor);
+  }, { passive: false });
+
+  let pinch = null;
+  canvas.addEventListener("touchstart", (event) => {
+    if (event.touches.length === 2) {
+      const a = event.touches[0];
+      const b = event.touches[1];
+      pinch = { dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), scale: view.scale };
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchmove", (event) => {
+    if (!pinch || event.touches.length !== 2) return;
+    event.preventDefault();
+    const a = event.touches[0];
+    const b = event.touches[1];
+    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    zoomAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, pinch.scale * (dist / pinch.dist));
+  }, { passive: false });
+  canvas.addEventListener("touchend", () => { pinch = null; });
+
+  document.getElementById("zoom-in").addEventListener("click", () => {
+    const rect = canvas.getBoundingClientRect();
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, view.scale * 1.15);
+  });
+  document.getElementById("zoom-out").addEventListener("click", () => {
+    const rect = canvas.getBoundingClientRect();
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, view.scale * 0.87);
+  });
+  document.getElementById("zoom-reset").addEventListener("click", fitView);
+
   window.addEventListener("resize", () => {
     if (desktop()) palette.hidden = false;
+    fitView();
     renderWires();
     renderPcBox();
   });
   render();
+  fitView();
 })();
