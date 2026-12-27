@@ -46,6 +46,7 @@
   let state = loaded.state;
   let persisted = loaded.persisted && logic.writeSave(storage, state);
   let connectMode = false;
+  let connectFromPointer = false;
   let connectFrom = null;
   let running = false;
   let lastFlags = {};
@@ -187,7 +188,7 @@
         btn.appendChild(close);
       }
       btn.addEventListener("pointerdown", (event) => startNodePointer(event, id));
-      btn.addEventListener("click", (event) => selectFromClick(event, id));
+      btn.addEventListener("click", (event) => onNodeClick(event, id));
       btn.addEventListener("contextmenu", (event) => openMenu(event, id));
       nodesEl.appendChild(btn);
     });
@@ -202,9 +203,9 @@
     handle.setAttribute("aria-label", t("comp.oldPc.name"));
     if (state.selectedId === "oldPc") handle.classList.add("is-selected");
     if (lastFlags.powerDown || lastFlags.diskDead) handle.classList.add("is-bad");
-    handle.innerHTML = ICONS.oldPc + '<i class="port" data-port="oldPc"></i>';
+    handle.innerHTML = ICONS.oldPc;
     handle.addEventListener("pointerdown", (event) => startNodePointer(event, "oldPc"));
-    handle.addEventListener("click", (event) => selectFromClick(event, "oldPc"));
+    handle.addEventListener("click", (event) => onNodeClick(event, "oldPc"));
     handle.addEventListener("contextmenu", (event) => openMenu(event, "oldPc"));
     nodesEl.appendChild(handle);
   }
@@ -306,7 +307,9 @@
     });
     const avail = ok + fail ? Math.round((ok / (ok + fail)) * 100) + "%" : "—";
     document.getElementById("timeline-summary").textContent =
-      shown >= sim.frames.length ? t("incident." + sim.incident + ".name") + " · " + avail : avail;
+      shown >= sim.frames.length
+        ? (sim.incidents || [sim.incident]).map((name) => t("incident." + name + ".name")).join("、") + " · " + avail
+        : avail;
   }
 
   function renderWires() {
@@ -324,7 +327,7 @@
       path.setAttribute("d", d);
       path.setAttribute(
         "class",
-        "wire" + (edge.kind === "depend" ? " depend" : "") + (edge.kind === "lookup" ? " lookup" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
+        "wire" + (edge.kind === "link" || edge.kind === "depend" || edge.kind === "lookup" ? " link" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
       );
       const cut = () => {
         if (panMoved) return;
@@ -467,6 +470,23 @@
     render();
   }
 
+  function onNodeClick(event, id) {
+    // Pointer wiring already ran for this gesture. A click-only tap still has to start or finish the wire.
+    if (connectFromPointer) {
+      connectFromPointer = false;
+      return;
+    }
+    if (connectMode && connectFrom && connectFrom !== id) {
+      finishConnect(id);
+      return;
+    }
+    if (connectMode && !connectFrom) {
+      beginConnect(id);
+      return;
+    }
+    selectFromClick(event, id);
+  }
+
   function startNodePointer(event, id) {
     if (running) return;
     if (event.button === 2) return;
@@ -482,17 +502,20 @@
     const port = event.target.closest(".port");
     if (port || connectMode) {
       if (event.cancelable) event.preventDefault();
+      connectFromPointer = true;
       beginConnect(id);
       trackPointer(
         () => {},
         (ev, cancelled) => {
           const node = nodeAt(ev.clientX, ev.clientY);
-          if (node && connectFrom) finishConnect(node.dataset.id);
+          // Releasing on the first component keeps the wire pending, so the next click can land it.
+          if (node && connectFrom && node.dataset.id !== connectFrom) finishConnect(node.dataset.id);
           else if (cancelled) {
             connectFrom = null;
             connectMode = false;
             render();
           }
+          window.setTimeout(() => { connectFromPointer = false; }, 0);
         }
       );
       return;
@@ -642,7 +665,7 @@
         requestAnimationFrame(frame);
         return;
       }
-      const tnorm = Math.min(1, (now - start) / 700);
+      const tnorm = Math.min(1, (now - start) / 140);
       const segs = points.length - 1;
       const scaled = tnorm * segs;
       const i = Math.min(segs - 1, Math.floor(scaled));
@@ -715,7 +738,7 @@
       renderWires();
       renderTimeline(sim, index + 1);
       index += 1;
-      window.setTimeout(step, 160);
+      window.setTimeout(step, 32);
     }
     step();
   });

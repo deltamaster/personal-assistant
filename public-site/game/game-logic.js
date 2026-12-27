@@ -5,8 +5,10 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const SCHEMA_VERSION = 2;
   const SAVE_KEY = "huhansen.game.architectureEvolve";
-  const TICKS = 36;
+  const TICKS = 180;
   const INCIDENTS = ["scan", "disk", "power", "dns"];
+  // Event ticks are the old 36-cycle schedule stretched across 180 cycles.
+  const EVENT_AT = { scan: 40, dns: 60, disk: 80, restore: 100, powerStart: 90, powerEnd: 120 };
 
   const LOCKED = ["visitor", "ddns", "ont", "oldPc", "web"];
   const PLACEABLE = ["firewall", "https", "backup", "ddnsClient"];
@@ -52,7 +54,7 @@
   function defaultConnections() {
     return [
       { from: "visitor", to: "ddns", kind: "traffic" },
-      { from: "ddns", to: "ont", kind: "lookup" },
+      { from: "ddns", to: "ont", kind: "link" },
       { from: "visitor", to: "ont", kind: "traffic" },
       { from: "ont", to: "web", kind: "traffic" },
     ];
@@ -126,48 +128,42 @@
     const pair = [from, to];
     const has = (id) => pair.includes(id);
 
-    if (has("ddns") && (has("oldPc") || has("web") || has("firewall") || has("https"))) {
+    // 旧电脑 is the boundary. Wires land on the components inside it, not on the box.
+    if (has("oldPc")) return t("why.pcBoundary");
+    if (has("ddns") && (has("web") || has("firewall") || has("https"))) {
       return t("why.dnsDirectPc");
     }
-    if (has("visitor") && (has("oldPc") || has("web") || has("firewall") || has("https"))) {
+    if (has("visitor") && (has("web") || has("firewall") || has("https"))) {
       return t("why.visitorLan");
     }
-    if (has("backup") && !has("oldPc") && !has("web")) return t("why.backupNotOrigin");
+    if (has("backup") && !has("web")) return t("why.backupNotOrigin");
     if (has("ont") && (has("firewall") || has("https"))) return null;
     if (has("https") && (has("ddns") || has("visitor"))) return t("why.httpsOnDns");
     if (has("firewall") && (has("ddns") || has("visitor"))) return t("why.firewallDns");
-    if (has("ddnsClient") && !(has("ddns") || has("oldPc") || has("web"))) return t("why.ddnsClient");
+    if (has("ddnsClient") && !(has("ddns") || has("web"))) return t("why.ddnsClient");
     if (from === "web" && (has("visitor") || has("ddns"))) return t("why.reverse");
-    if (from === "oldPc" && (has("visitor") || has("ddns"))) return t("why.reverse");
 
     const trafficPairs = [
       ["visitor", "ddns"],
       ["visitor", "ont"],
-      ["ddns", "ont"],
-      ["ont", "oldPc"],
       ["ont", "web"],
       ["ont", "firewall"],
       ["ont", "https"],
-      ["oldPc", "web"],
-      ["oldPc", "firewall"],
-      ["oldPc", "https"],
       ["firewall", "web"],
       ["firewall", "https"],
       ["https", "web"],
       ["https", "firewall"],
-    ];
-    const dependPairs = [
-      ["oldPc", "backup"],
-      ["web", "backup"],
-      ["oldPc", "ddnsClient"],
-      ["web", "ddnsClient"],
       ["ddnsClient", "ddns"],
-      ["oldPc", "https"],
-      ["web", "https"],
-      ["oldPc", "firewall"],
+      ["ddns", "ddnsClient"],
+    ];
+    // Yellow dashes: a logical association, not a request crossing the wire.
+    const linkPairs = [
+      ["ddns", "ont"],
+      ["web", "backup"],
+      ["web", "ddnsClient"],
     ];
     const directed = trafficPairs.some((item) => item[0] === from && item[1] === to);
-    const undirected = dependPairs.some(
+    const undirected = linkPairs.some(
       (item) => (item[0] === from && item[1] === to) || (item[0] === to && item[1] === from)
     );
     if (directed || undirected) return null;
@@ -176,11 +172,9 @@
 
   function edgeKind(from, to) {
     const pair = [from, to];
-    if (pair.includes("ddns") && (pair.includes("ont") || pair.includes("visitor"))) return "lookup";
-    const depend = ["backup", "ddnsClient"];
-    if (depend.includes(from) || depend.includes(to)) return "depend";
-    if ((from === "oldPc" || to === "oldPc") && (from === "https" || to === "https" || from === "firewall" || to === "firewall")) {
-      return "depend";
+    const linked = (a, b) => pair.includes(a) && pair.includes(b);
+    if (linked("ddns", "ont") || linked("web", "backup") || linked("web", "ddnsClient")) {
+      return "link";
     }
     return "traffic";
   }
@@ -212,7 +206,7 @@
 
   function neighbors(connections, id) {
     return connections
-      .filter((edge) => (edge.kind === "traffic" || edge.kind === "lookup") && edge.from === id)
+      .filter((edge) => edge.kind === "traffic" && edge.from === id)
       .map((edge) => edge.to);
   }
 
@@ -242,7 +236,9 @@
 
   function inspectModel(state) {
     const paths = trafficPaths(state.connections);
-    const reaches = paths.length > 0;
+    // Page traffic is solid. The name still has to resolve: visitor asks DNS, and DNS points at the modem.
+    const named = linked(state, "visitor", "ddns") && linked(state, "ddns", "ont");
+    const reaches = paths.length > 0 && named;
     const firewalled =
       reaches &&
       state.placed.includes("firewall") &&
@@ -251,18 +247,24 @@
       state.placed.includes("https") &&
       (linked(state, "https", "web") || paths.some((path) => path.includes("https")));
     const backup =
-      state.placed.includes("backup") && (linked(state, "backup", "oldPc") || linked(state, "backup", "web"));
+      state.placed.includes("backup") && linked(state, "backup", "web");
     const ddnsGuard =
       state.placed.includes("ddnsClient") &&
-      (linked(state, "ddnsClient", "ddns") ||
-        linked(state, "ddnsClient", "oldPc") ||
-        linked(state, "ddnsClient", "web"));
+      (linked(state, "ddnsClient", "ddns") || linked(state, "ddnsClient", "web"));
     return { reaches, firewalled, httpsOn, backup, ddnsGuard, paths };
   }
 
-  function chooseIncident(rng, forced) {
-    if (forced && INCIDENTS.includes(forced)) return forced;
-    return INCIDENTS[Math.floor(rng() * INCIDENTS.length)];
+  function chooseIncidents(rng, forced) {
+    if (forced && INCIDENTS.includes(forced)) return [forced];
+    // One run now covers several failures, still drawn from the seed.
+    const pool = INCIDENTS.slice();
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rng() * (i + 1));
+      const swap = pool[i];
+      pool[i] = pool[j];
+      pool[j] = swap;
+    }
+    return pool.slice(0, 3).sort((a, b) => INCIDENTS.indexOf(a) - INCIDENTS.indexOf(b));
   }
 
   function simulate(state, options) {
@@ -270,7 +272,8 @@
     const seed = opts.seed == null ? newSeed() : opts.seed >>> 0;
     const rng = mulberry32(seed);
     const model = inspectModel(state);
-    const incident = chooseIncident(rng, opts.incident);
+    const incidents = chooseIncidents(rng, opts.incident);
+    const incident = incidents[0];
     const frames = [];
     let ok = 0;
     let fail = 0;
@@ -289,23 +292,23 @@
 
     for (let tick = 1; tick <= TICKS; tick += 1) {
       const events = [];
-      if (incident === "scan" && tick === 8) {
+      if (incidents.includes("scan") && tick === EVENT_AT.scan) {
         events.push("scan");
         note(tick, "公网上出现针对家庭宽带常见端口的扫描。");
       }
-      if (incident === "disk" && tick === 16) {
+      if (incidents.includes("disk") && tick === EVENT_AT.disk) {
         events.push("disk");
         note(tick, "客厅电脑的系统盘开始读失败。");
       }
-      if (incident === "power" && tick === 18) {
+      if (incidents.includes("power") && tick === EVENT_AT.powerStart) {
         events.push("power-start");
         note(tick, "家里跳闸，客厅断电。");
       }
-      if (incident === "power" && tick === 24) {
+      if (incidents.includes("power") && tick === EVENT_AT.powerEnd) {
         events.push("power-end");
         note(tick, "电力恢复。");
       }
-      if (incident === "dns" && tick === 12) {
+      if (incidents.includes("dns") && tick === EVENT_AT.dns) {
         events.push("dns");
         note(tick, "宽带重拨，公网 IP 变了，或域名记录失效。");
       }
@@ -323,7 +326,7 @@
         diskDead = true;
         note(tick, model.backup ? "磁盘损坏。已接上的备份还在，开始把博客文件拷回电脑。" : "磁盘损坏。没有接上备份，静态文件一起消失。");
       }
-      if (diskDead && model.backup && tick === 20) {
+      if (diskDead && model.backup && tick === EVENT_AT.restore) {
         diskDead = false;
         restored = true;
         note(tick, "从备份恢复完成，博客重新可读。");
@@ -370,14 +373,19 @@
 
     const total = ok + fail;
     const availability = total ? ok / total : 0;
-    const survivedIncident =
-      incident === "power"
-        ? false
-        : incident === "scan"
-          ? !compromised
-          : incident === "disk"
-            ? restored
-            : !dnsBroken;
+    const survivedIncident = incidents.every((name) => {
+      if (name === "power") return false;
+      if (name === "scan") return !compromised;
+      if (name === "disk") return restored;
+      return !dnsBroken;
+    });
+    const failedIncident =
+      incidents.find((name) => {
+        if (name === "power") return true;
+        if (name === "scan") return compromised;
+        if (name === "disk") return !restored;
+        return dnsBroken;
+      }) || incident;
     const passed =
       model.reaches &&
       model.backup &&
@@ -392,6 +400,7 @@
     return {
       seed,
       incident,
+      incidents,
       ticks: TICKS,
       ok,
       fail,
@@ -401,7 +410,7 @@
       model,
       frames,
       timeline,
-      postmortem: buildPostmortem({ incident, model, availability, compromised, restored, dnsBroken, grade }),
+      postmortem: buildPostmortem({ incident: failedIncident, model, availability, compromised, restored, dnsBroken, grade }),
       security: securityScore(model, compromised),
     };
   }
@@ -421,7 +430,7 @@
     const gap = !model.firewalled
       ? "防火墙还没接在光猫到网站的通路上。"
       : !model.backup
-        ? "备份还没放上，或没接到旧电脑或网站。"
+        ? "备份还没放上，或没接到网站。"
         : "可用性还没到 90%。";
     if (grade === "pass") {
       return {
@@ -466,7 +475,7 @@
         title: restored ? "硬盘坏过，但备份救回来了" : "硬盘坏了，博客一起没了",
         cause: restored ? "单盘故障发生了。备份已接线，文件被拷回。" : "静态文件只在这一块盘上，备份没放上或没接到电脑。",
         impact: "可用性 " + pct + "。",
-        next: restored ? gap : "放入备份并接到旧电脑或网站服务。",
+        next: restored ? gap : "放入备份并接到网站服务。",
         lesson: "备份的意义是你真的能恢复。",
       };
     }
@@ -483,9 +492,37 @@
       title: dnsBroken ? "名字找不到家了" : "解析还在，其他缺口仍在",
       cause: dnsBroken ? "公网 IP 变了，电脑上没有接好 DDNS 更新客户端。" : "DDNS 客户端跟上了地址变化。",
       impact: "可用性 " + pct + "。",
-      next: dnsBroken ? "把 DDNS 更新放进旧电脑，并接到域名或电脑。" : gap,
+      next: dnsBroken ? "把 DDNS 更新放进旧电脑，并接到域名或网站。" : gap,
       lesson: "访客先问域名。名字错了，后面的架构都不会被访问到。",
     };
+  }
+
+  function rewritePcWires(connections) {
+    const next = [];
+    const has = (from, to) => next.some((edge) => edge.from === from && edge.to === to) ||
+      connections.some((edge) => edge.from === from && edge.to === to);
+    connections.forEach((edge) => {
+      if (edge.from !== "oldPc" && edge.to !== "oldPc") {
+        next.push({ from: edge.from, to: edge.to, kind: edgeKind(edge.from, edge.to) });
+        return;
+      }
+      const other = edge.from === "oldPc" ? edge.to : edge.from;
+      // A wire that ended on the box now lands on the component inside it.
+      if (other === "ont" && !has("ont", "web")) next.push({ from: "ont", to: "web", kind: "traffic" });
+      if (other === "backup" && !has("backup", "web") && !has("web", "backup")) {
+        next.push({ from: "backup", to: "web", kind: "link" });
+      }
+      if ((other === "firewall" || other === "https" || other === "ddnsClient") && !has(other, "web") && !has("web", other)) {
+        next.push({ from: other, to: "web", kind: edgeKind(other, "web") });
+      }
+    });
+    const seen = new Set();
+    return next.filter((edge) => {
+      const key = edge.from + ">" + edge.to;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
 
   function serialize(state) {
@@ -493,6 +530,7 @@
       schemaVersion: SCHEMA_VERSION,
       placed: state.placed.slice(),
       connections: state.connections.map((edge) => ({ from: edge.from, to: edge.to, kind: edge.kind })),
+      requestLine: true,
       positions: state.positions,
       selectedId: state.selectedId || null,
     };
@@ -511,14 +549,18 @@
     const looksLikeOldDefault = connections.some(
       (edge) => edge.from === "ddns" && (edge.to === "ont" || edge.to === "publicIp")
     );
-    if (!hasRequestLine && looksLikeOldDefault) connections.push({ from: "visitor", to: "ont", kind: "traffic" });
+    // Saves written after the solid request line keep an intentional cut.
+    if (!raw.requestLine && !hasRequestLine && looksLikeOldDefault) {
+      connections.push({ from: "visitor", to: "ont", kind: "traffic" });
+    }
     // Older saves routed DNS through a separate public IP node.
     if (connections.some((edge) => edge.from === "publicIp" || edge.to === "publicIp")) {
       connections = connections.filter((edge) => edge.from !== "publicIp" && edge.to !== "publicIp");
       if (!connections.some((edge) => (edge.from === "ddns" && edge.to === "ont") || (edge.from === "ont" && edge.to === "ddns"))) {
-        connections.push({ from: "ddns", to: "ont", kind: "lookup" });
+        connections.push({ from: "ddns", to: "ont", kind: "link" });
       }
     }
+    connections = rewritePcWires(connections);
     const positions = { ...DEFAULT_POSITIONS, ...(raw.positions || {}), ont: { ...DEFAULT_POSITIONS.ont } };
     delete positions.publicIp;
     return {
@@ -552,14 +594,15 @@
   }
 
   const MODEL_ASSUMPTIONS = [
-    "一次短运行 = 36 个时段。每时段 2～3 个访客请求。每次运行使用新的随机种子，并由系统随机抽取扫描、硬盘、断电或 DNS 故障。",
-    "旧电脑是容器。网站服务、防火墙、HTTPS 和 DDNS 更新都是跑在这台电脑上的软件。",
+    "一次运行 = 180 个时段，播放速度是原来的 5 倍。每时段 2～3 个访客请求。每次运行使用新的随机种子，并随机抽取三种故障。",
+    "旧电脑是边界，本身不接线。网站服务、防火墙、HTTPS、DDNS 更新和备份都接到电脑里的组件上。",
+    "实线表示请求实际穿过。黄色虚线表示逻辑关联，比如域名解析到光猫，或备份挂在网站上。",
     "端口映射是 ISP 光猫上的配置，不是电脑里的程序。",
     "组件放上画布后不会自动连线。没接线的防火墙、备份和 DDNS 客户端不生效。",
     "没有接到流量路径上的防火墙时，一次扫描就会让网站失陷。",
     "HTTPS 只提高安全分。",
     "硬盘损坏：备份已接线则稍后恢复，否则一直失败。",
-    "断电持续 6 个时段。Level 0 不能靠家里的设备消掉这次停电。",
+    "断电持续 30 个时段。Level 0 不能靠家里的设备消掉这次停电。",
     "DNS 故障：电脑上的 DDNS 客户端已接线则当次更新成功。",
     "过关：路径可达、防火墙在通路上、备份已接线、可用性 ≥ 90%，并且这次抽到的不是无法在客厅消除的停电。",
   ];
@@ -586,7 +629,7 @@
     disconnect,
     trafficPaths,
     inspectModel,
-    chooseIncident,
+    chooseIncident: (rng, forced) => chooseIncidents(rng, forced)[0],
     simulate,
     serialize,
     deserialize,

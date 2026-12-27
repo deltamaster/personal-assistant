@@ -14,7 +14,7 @@ function wireKit() {
   state = logic.tryConnect(state, "ont", "firewall", t).state;
   state = logic.tryConnect(state, "firewall", "web", t).state;
   state = logic.tryConnect(state, "https", "web", t).state;
-  state = logic.tryConnect(state, "backup", "oldPc", t).state;
+  state = logic.tryConnect(state, "backup", "web", t).state;
   state = logic.tryConnect(state, "ddnsClient", "ddns", t).state;
   return state;
 }
@@ -41,7 +41,7 @@ test("manual firewall wiring protects the path", () => {
 
 test("placed components can be removed with their wires", () => {
   let state = logic.placeComponent(logic.defaultState(), "backup");
-  state = logic.tryConnect(state, "backup", "oldPc", t).state;
+  state = logic.tryConnect(state, "backup", "web", t).state;
   state = logic.removeComponent(state, "backup");
   assert.deepEqual(state.placed, []);
   assert.equal(state.connections.some((edge) => edge.from === "backup" || edge.to === "backup"), false);
@@ -119,7 +119,7 @@ test("optical modem cannot move and DNS links straight to it", () => {
   const state = logic.defaultState();
   assert.equal(logic.LOCKED.includes("publicIp"), false);
   assert.deepEqual(logic.moveComponent(state, "ont", { x: 10, y: 10 }).positions.ont, state.positions.ont);
-  assert.equal(state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont" && edge.kind === "lookup"), true);
+  assert.equal(state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont" && edge.kind === "link"), true);
   assert.equal(state.connections.some((edge) => edge.from === "visitor" && edge.to === "ont" && edge.kind === "traffic"), true);
   assert.equal(logic.tryConnect(logic.disconnect(state, "visitor", "ont"), "visitor", "ont", t).ok, true);
   const loaded = logic.deserialize({
@@ -135,7 +135,7 @@ test("optical modem cannot move and DNS links straight to it", () => {
   assert.equal(loaded.positions.publicIp, undefined);
   assert.deepEqual(loaded.connections, [
     { from: "visitor", to: "ont", kind: "traffic" },
-    { from: "ddns", to: "ont", kind: "lookup" },
+    { from: "ddns", to: "ont", kind: "link" },
   ]);
 });
 
@@ -150,6 +150,26 @@ test("clearing connections removes every link on a component", () => {
   const state = logic.clearConnections(logic.defaultState(), "ont");
   assert.equal(state.connections.some((edge) => edge.from === "ont" || edge.to === "ont"), false);
   assert.equal(state.placed.length, 0);
+});
+
+test("old PC is a boundary and DDNS updates the domain on a solid line", () => {
+  let state = logic.placeComponent(logic.defaultState(), "ddnsClient");
+  state = logic.placeComponent(state, "backup");
+  assert.equal(logic.whyIllegal(state, "backup", "oldPc", t), "why.pcBoundary");
+  assert.equal(logic.whyIllegal(state, "visitor", "oldPc", t), "why.pcBoundary");
+  const cut = logic.disconnect(logic.defaultState(), "visitor", "ont");
+  const memory = { data: {}, getItem(key) { return this.data[key] || null; }, setItem(key, value) { this.data[key] = value; } };
+  logic.writeSave(memory, cut);
+  assert.equal(logic.loadSave(memory).state.connections.some((edge) => edge.from === "visitor" && edge.to === "ont"), false);
+  assert.equal(logic.tryConnect(state, "ddnsClient", "ddns", t).state.connections.some((edge) => edge.from === "ddnsClient" && edge.to === "ddns" && edge.kind === "traffic"), true);
+  assert.equal(logic.tryConnect(state, "backup", "web", t).state.connections.some((edge) => edge.from === "backup" && edge.to === "web" && edge.kind === "link"), true);
+});
+
+test("a random run covers several incidents across 180 cycles", () => {
+  const result = logic.simulate(logic.defaultState(), { seed: 11 });
+  assert.equal(result.frames.length, 180);
+  assert.equal(result.incidents.length, 3);
+  assert.equal(new Set(result.incidents).size, 3);
 });
 
 test("old schema resets", () => {
