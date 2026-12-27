@@ -672,9 +672,10 @@
     return total;
   }
 
-  // World px per second. Slow enough that a dot moves a few px per frame, well under the
-  // spacing between dots, so the eye never pairs it with the dot behind and reads it as reversed.
-  const PACKET_SPEED = 300;
+  // World px per second. One dot is emitted every 128 ms, so at this speed the dots sit
+  // about 190 px apart, far more than the ~25 px a dot travels per frame. That keeps each
+  // dot paired with its own previous position instead of reading as reverse flow.
+  const PACKET_SPEED = 1500;
 
   function animatePacket(path, kind) {
     if (!path || path.length < 2) return;
