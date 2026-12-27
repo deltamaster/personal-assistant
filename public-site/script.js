@@ -187,7 +187,43 @@
       },
     );
 
-    targets.forEach((el) => observer.observe(el));
+    const footerObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          reveal(entry.target);
+          footerObserver.unobserve(entry.target);
+        });
+      },
+      {
+        root: null,
+        rootMargin: "0px",
+        threshold: 0,
+      },
+    );
+
+    const revealFooterIfVisible = () => {
+      const footer = document.querySelector(".site-footer");
+      if (!footer || footer.classList.contains("is-revealed")) return;
+      const rect = footer.getBoundingClientRect();
+      const inView = rect.bottom > 0 && rect.top < window.innerHeight;
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (inView || atBottom) {
+        reveal(footer);
+        footerObserver.unobserve(footer);
+        observer.unobserve(footer);
+      }
+    };
+
+    targets.forEach((el) => {
+      if (el.classList.contains("site-footer")) footerObserver.observe(el);
+      else observer.observe(el);
+    });
+
+    window.addEventListener("scroll", revealFooterIfVisible, { passive: true });
+    window.addEventListener("resize", revealFooterIfVisible);
+    revealFooterIfVisible();
     root.classList.add("js-reveal-ready");
   }
 })();
