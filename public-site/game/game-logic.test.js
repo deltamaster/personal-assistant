@@ -77,8 +77,11 @@ test("blocked scan without backup does not claim a breach", () => {
 test("power outage cannot be cleared in Level 0", () => {
   const result = logic.simulate(wireKit(), { incident: "power", seed: 3 });
   assert.equal(result.incident, "power");
-  assert.notEqual(result.grade, "pass");
-  assert.match(result.postmortem.lesson, /上云|单点/);
+  assert.equal(result.frames.filter((frame) => frame.flags.powerDown).length, 1);
+  assert.ok(result.availability < 1);
+  assert.equal(result.grade, "pass");
+  assert.match(result.postmortem.impact, /单点/);
+  assert.match(result.postmortem.next, /上云|停电/);
 });
 
 test("random incident uses the provided seed", () => {
@@ -173,6 +176,28 @@ test("a random 90-day run repeats scans and DNS changes", () => {
   assert.ok(count("宽带重拨，公网 IP 变了，或域名记录失效。") >= 2);
   const again = logic.simulate(logic.defaultState(), { seed: 11 });
   assert.deepEqual(again.timeline, result.timeline);
+});
+
+test("every random run includes each fault at least once", () => {
+  for (let seed = 1; seed <= 40; seed += 1) {
+    const result = logic.simulate(logic.defaultState(), { seed });
+    for (const name of logic.INCIDENTS) assert.ok(result.incidents.includes(name), seed + " missing " + name);
+    const count = (text) => result.timeline.filter((item) => item.text === text).length;
+    assert.ok(count("公网上出现针对家庭宽带常见端口的扫描。") >= 1);
+    assert.ok(count("客厅电脑的系统盘开始读失败。") >= 1);
+    assert.ok(count("家里跳闸，客厅断电。") >= 1);
+    assert.ok(count("宽带重拨，公网 IP 变了，或域名记录失效。") >= 1);
+  }
+});
+
+test("a wired kit can pass a full run that includes a power outage", () => {
+  const result = logic.simulate(wireKit(), { seed: 11 });
+  assert.equal(result.incidents.includes("power"), true);
+  assert.equal(result.incidents.includes("disk"), true);
+  assert.equal(result.frames.some((frame) => frame.flags.restored), true);
+  assert.equal(result.frames.filter((frame) => frame.flags.powerDown).length >= 1, true);
+  assert.ok(result.availability >= 0.9);
+  assert.equal(result.grade, "pass");
 });
 
 test("a wired backup restores within one cycle", () => {

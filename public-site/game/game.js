@@ -17,7 +17,6 @@
   const runBtn = document.getElementById("run-btn");
   const resetBtn = document.getElementById("reset-btn");
   const runStatus = document.getElementById("run-status");
-  const runLog = document.getElementById("run-log");
   const resultEl = document.getElementById("result");
   const metricsEl = document.getElementById("metrics");
 
@@ -633,7 +632,6 @@
     persist();
     resultEl.hidden = true;
     metricsEl.hidden = true;
-    runLog.innerHTML = "";
     clearPackets();
     renderTimeline(null);
     runStatus.textContent = t("run.idle");
@@ -731,7 +729,6 @@
     running = true;
     lastFlags = {};
     clearPackets();
-    runLog.innerHTML = "";
     resultEl.hidden = true;
     metricsEl.hidden = true;
     runStatus.textContent = t("run.running");
@@ -757,11 +754,6 @@
         const shown = frame.packets.find((packet) => packet.kind === "fail") || frame.packets[0];
         animatePacket(shown.path, shown.kind);
       }
-      sim.timeline.filter((entry) => entry.tick === frame.tick).forEach((item) => {
-        const li = document.createElement("li");
-        li.textContent = item.text;
-        runLog.appendChild(li);
-      });
       renderNodes();
       renderWires();
       renderTimeline(sim, index + 1);

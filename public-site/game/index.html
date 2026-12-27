@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=17" />
+    <link rel="stylesheet" href="/game/game.css?v=19" />
   </head>
   <body>
     <header class="top">
@@ -87,21 +87,20 @@
       </section>
 
       <section class="run-panel">
-        <p class="run-status" id="run-status" data-i18n="run.idle">一次运行是 90 天。扫描和地址变化可能来好几次。</p>
+        <p class="run-status" id="run-status" data-i18n="run.idle">一次运行是 90 天。每种故障至少来一次，扫描和地址变化可能来好几次。</p>
         <div class="metrics" id="metrics" hidden>
           <div><span data-i18n="metrics.avail">可用</span><strong id="metric-avail">—</strong></div>
           <div><span data-i18n="metrics.ok">成功</span><strong id="metric-ok">—</strong></div>
           <div><span data-i18n="metrics.fail">失败</span><strong id="metric-fail">—</strong></div>
           <div><span data-i18n="metrics.security">安全</span><strong id="metric-sec">—</strong></div>
         </div>
-        <ol class="log" id="run-log"></ol>
         <article class="result" id="result" hidden></article>
       </section>
 
     </main>
 
-    <script src="/game/strings.js?v=17"></script>
-    <script src="/game/game-logic.js?v=17"></script>
-    <script src="/game/game.js?v=17"></script>
+    <script src="/game/strings.js?v=19"></script>
+    <script src="/game/game-logic.js?v=19"></script>
+    <script src="/game/game.js?v=19"></script>
   </body>
 </html>
