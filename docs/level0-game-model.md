@@ -1,0 +1,39 @@
+# Level 0 game model
+
+Player-facing page: `/game/`. This note is for implementers. The page does not show it.
+
+## Time
+
+One run is 90 days. Two cycles make one day, so one cycle is 12 hours. The run is 180 cycles. Each cycle draws 2 or 3 visitor requests.
+
+A duration shorter than 12 hours still occupies the cycle in which it happens, because the timeline cannot show anything finer.
+
+## Failures and recovery
+
+| Event | Real length | In the run |
+|---|---|---|
+| Port scan or break-in attempt | Minutes. An exposed home service is probed constantly. | One cycle. With no host firewall on the path, the first successful wave compromises the site and later waves do not repair it. A wired firewall drops every wave. |
+| Public IP or DNS record change | The address change is immediate. A DDNS client updates within minutes. Without it, the name stays wrong until someone edits the record. | With a wired DDNS client, the same cycle stays reachable. Without it, requests fail for the rest of the run. |
+| Disk failure | The disk stays dead. Copying a small static site back from a wired backup takes well under half a day. | One cycle down, then restored, when the backup is wired to the website. With no backup the site stays down. |
+| Home power outage | Usually minutes to a few hours in a city. The modem and the PC share that mains supply. | One cycle down, then power returns. Level 0 has no second power source, so a run that includes an outage cannot pass. |
+
+## How often
+
+Rates are a bit higher than a typical home so a 90-day run still has pressure. The seed fixes the schedule.
+
+| Event | About how often in one run |
+|---|---|
+| Scan wave | Every 7 to 11 days, first wave in the first week. Several waves. |
+| DNS or public-IP change | Every 14 to 22 days. Several changes. |
+| Disk failure | About a 35% chance of one failure. |
+| Power outage | About a 45% chance of one outage, and a smaller chance of a second. Each outage lasts one cycle. |
+
+A forced incident, used by tests, places that one event and nothing else.
+
+## Pass
+
+The visitor path must reach the website, the firewall must sit on that path, the backup must be wired, availability must be at least 90%, and the run must not include a power outage. Scans, DNS changes, and a disk failure can all be survived with the Level 0 kit. A power outage cannot.
+
+## Wires
+
+A solid line is a request that actually crosses it, including visitor to domain and the DDNS client to the domain. A yellow dashed line is a logical link: domain resolution to the modem, backup to the website, DDNS client to the website. The old PC is a boundary. Wires land on the components inside it.

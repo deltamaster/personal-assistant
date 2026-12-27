@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=16" />
+    <link rel="stylesheet" href="/game/game.css?v=17" />
   </head>
   <body>
     <header class="top">
@@ -87,7 +87,7 @@
       </section>
 
       <section class="run-panel">
-        <p class="run-status" id="run-status" data-i18n="run.idle">系统每次随机抽取三种故障。</p>
+        <p class="run-status" id="run-status" data-i18n="run.idle">一次运行是 90 天。扫描和地址变化可能来好几次。</p>
         <div class="metrics" id="metrics" hidden>
           <div><span data-i18n="metrics.avail">可用</span><strong id="metric-avail">—</strong></div>
           <div><span data-i18n="metrics.ok">成功</span><strong id="metric-ok">—</strong></div>
@@ -98,15 +98,10 @@
         <article class="result" id="result" hidden></article>
       </section>
 
-      <details class="model">
-        <summary data-i18n="model.title">模型说明</summary>
-        <p class="hint" data-i18n="model.lead">简化模型，不是容量规划工具。</p>
-        <ul id="model-list"></ul>
-      </details>
     </main>
 
-    <script src="/game/strings.js?v=16"></script>
-    <script src="/game/game-logic.js?v=16"></script>
-    <script src="/game/game.js?v=16"></script>
+    <script src="/game/strings.js?v=17"></script>
+    <script src="/game/game-logic.js?v=17"></script>
+    <script src="/game/game.js?v=17"></script>
   </body>
 </html>

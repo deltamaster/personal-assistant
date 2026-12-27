@@ -58,11 +58,6 @@
     el.textContent = t(el.getAttribute("data-i18n"));
   });
   saveNote.textContent = persisted ? t("save.ok") : t("save.memory");
-  logic.MODEL_ASSUMPTIONS.forEach((line) => {
-    const li = document.createElement("li");
-    li.textContent = line;
-    document.getElementById("model-list").appendChild(li);
-  });
   if (desktop()) palette.hidden = false;
 
   function persist() {
@@ -762,12 +757,11 @@
         const shown = frame.packets.find((packet) => packet.kind === "fail") || frame.packets[0];
         animatePacket(shown.path, shown.kind);
       }
-      const item = sim.timeline.find((entry) => entry.tick === frame.tick);
-      if (item) {
+      sim.timeline.filter((entry) => entry.tick === frame.tick).forEach((item) => {
         const li = document.createElement("li");
         li.textContent = item.text;
         runLog.appendChild(li);
-      }
+      });
       renderNodes();
       renderWires();
       renderTimeline(sim, index + 1);

@@ -165,11 +165,21 @@ test("old PC is a boundary and DDNS updates the domain on a solid line", () => {
   assert.equal(logic.tryConnect(state, "backup", "web", t).state.connections.some((edge) => edge.from === "backup" && edge.to === "web" && edge.kind === "link"), true);
 });
 
-test("a random run covers several incidents across 180 cycles", () => {
+test("a random 90-day run repeats scans and DNS changes", () => {
   const result = logic.simulate(logic.defaultState(), { seed: 11 });
+  const count = (text) => result.timeline.filter((item) => item.text === text).length;
   assert.equal(result.frames.length, 180);
-  assert.equal(result.incidents.length, 3);
-  assert.equal(new Set(result.incidents).size, 3);
+  assert.ok(count("公网上出现针对家庭宽带常见端口的扫描。") >= 2);
+  assert.ok(count("宽带重拨，公网 IP 变了，或域名记录失效。") >= 2);
+  const again = logic.simulate(logic.defaultState(), { seed: 11 });
+  assert.deepEqual(again.timeline, result.timeline);
+});
+
+test("a wired backup restores within one cycle", () => {
+  const result = logic.simulate(wireKit(), { incident: "disk", seed: 4 });
+  const down = result.frames.filter((frame) => frame.flags.diskDead).length;
+  assert.equal(down, 1);
+  assert.equal(result.frames.some((frame) => frame.flags.restored), true);
 });
 
 test("old schema resets", () => {

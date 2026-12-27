@@ -5,10 +5,22 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   const SCHEMA_VERSION = 2;
   const SAVE_KEY = "huhansen.game.architectureEvolve";
+  // One run is 90 days. Two cycles make one day, so a cycle is 12 hours.
   const TICKS = 180;
+  const CYCLES_PER_DAY = 2;
   const INCIDENTS = ["scan", "disk", "power", "dns"];
-  // Event ticks are the old 36-cycle schedule stretched across 180 cycles.
-  const EVENT_AT = { scan: 40, dns: 60, disk: 80, restore: 100, powerStart: 90, powerEnd: 120 };
+  // Durations at 12 hours per cycle. Sub-cycle realities round up to one cycle.
+  const RESTORE_CYCLES = 1; // copying a small static site back takes well under half a day
+  const OUTAGE_CYCLES = 1; // a city outage is usually minutes to a few hours
+  // Mean gap between repeats, in cycles. Real rates are lower; these are raised so a run stays tense.
+  // Scans hit an exposed home IP constantly; a wave that can break in is modeled about every 9 days.
+  // A dynamic home IP often changes every few weeks; about every 18 days here.
+  const SCAN_GAP = [14, 22];
+  const DNS_GAP = [28, 44];
+  // Chance per 90-day run. A single home disk rarely dies in a quarter; city power cuts are uncommon.
+  const DISK_CHANCE = 0.35;
+  const POWER_CHANCE = 0.45;
+  const SECOND_POWER_CHANCE = 0.15;
 
   const LOCKED = ["visitor", "ddns", "ont", "oldPc", "web"];
   const PLACEABLE = ["firewall", "https", "backup", "ddnsClient"];
@@ -254,17 +266,48 @@
     return { reaches, firewalled, httpsOn, backup, ddnsGuard, paths };
   }
 
-  function chooseIncidents(rng, forced) {
-    if (forced && INCIDENTS.includes(forced)) return [forced];
-    // One run now covers several failures, still drawn from the seed.
-    const pool = INCIDENTS.slice();
-    for (let i = pool.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(rng() * (i + 1));
-      const swap = pool[i];
-      pool[i] = pool[j];
-      pool[j] = swap;
+  function gap(rng, range) {
+    return range[0] + Math.floor(rng() * (range[1] - range[0] + 1));
+  }
+
+  // Events keyed by cycle. Scans and DNS changes repeat; disk and power may or may not happen.
+  function scheduleEvents(rng, forced) {
+    const at = {};
+    const add = (tick, name) => {
+      if (tick < 1 || tick > TICKS) return;
+      (at[tick] || (at[tick] = [])).push(name);
+    };
+    if (forced && INCIDENTS.includes(forced)) {
+      if (forced === "scan") add(24, "scan");
+      else if (forced === "dns") add(30, "dns");
+      else if (forced === "disk") {
+        add(40, "disk");
+        add(40 + RESTORE_CYCLES, "restore");
+      } else if (forced === "power") {
+        add(50, "power-start");
+        add(50 + OUTAGE_CYCLES, "power-end");
+      }
+      return at;
     }
-    return pool.slice(0, 3).sort((a, b) => INCIDENTS.indexOf(a) - INCIDENTS.indexOf(b));
+    for (let tick = 6 + Math.floor(rng() * 8); tick <= TICKS; tick += gap(rng, SCAN_GAP)) add(tick, "scan");
+    for (let tick = 12 + Math.floor(rng() * 12); tick <= TICKS; tick += gap(rng, DNS_GAP)) add(tick, "dns");
+    if (rng() < DISK_CHANCE) {
+      const diskAt = 20 + Math.floor(rng() * (TICKS - 24));
+      add(diskAt, "disk");
+      add(diskAt + RESTORE_CYCLES, "restore");
+    }
+    if (rng() < POWER_CHANCE) {
+      const first = 16 + Math.floor(rng() * (TICKS - 20));
+      add(first, "power-start");
+      add(first + OUTAGE_CYCLES, "power-end");
+      if (rng() < SECOND_POWER_CHANCE) {
+        let second = 16 + Math.floor(rng() * (TICKS - 20));
+        if (Math.abs(second - first) < 3) second = Math.min(TICKS - 1, first + 6);
+        add(second, "power-start");
+        add(second + OUTAGE_CYCLES, "power-end");
+      }
+    }
+    return at;
   }
 
   function simulate(state, options) {
@@ -272,8 +315,11 @@
     const seed = opts.seed == null ? newSeed() : opts.seed >>> 0;
     const rng = mulberry32(seed);
     const model = inspectModel(state);
-    const incidents = chooseIncidents(rng, opts.incident);
-    const incident = incidents[0];
+    const schedule = scheduleEvents(rng, opts.incident);
+    const incidents = INCIDENTS.filter((name) =>
+      Object.keys(schedule).some((tick) => schedule[tick].includes(name === "power" ? "power-start" : name))
+    );
+    const incident = incidents[0] || "scan";
     const frames = [];
     let ok = 0;
     let fail = 0;
@@ -288,33 +334,19 @@
       timeline.push({ tick, text });
     }
 
-    note(0, "开始短运行：访客按域名访问客厅博客。");
+    note(0, "开始：这一段是 90 天，访客按域名访问客厅博客。");
 
     for (let tick = 1; tick <= TICKS; tick += 1) {
-      const events = [];
-      if (incidents.includes("scan") && tick === EVENT_AT.scan) {
-        events.push("scan");
-        note(tick, "公网上出现针对家庭宽带常见端口的扫描。");
-      }
-      if (incidents.includes("disk") && tick === EVENT_AT.disk) {
-        events.push("disk");
-        note(tick, "客厅电脑的系统盘开始读失败。");
-      }
-      if (incidents.includes("power") && tick === EVENT_AT.powerStart) {
-        events.push("power-start");
-        note(tick, "家里跳闸，客厅断电。");
-      }
-      if (incidents.includes("power") && tick === EVENT_AT.powerEnd) {
-        events.push("power-end");
-        note(tick, "电力恢复。");
-      }
-      if (incidents.includes("dns") && tick === EVENT_AT.dns) {
-        events.push("dns");
-        note(tick, "宽带重拨，公网 IP 变了，或域名记录失效。");
-      }
+      const events = schedule[tick] || [];
+      if (events.includes("scan")) note(tick, "公网上出现针对家庭宽带常见端口的扫描。");
+      if (events.includes("disk")) note(tick, "客厅电脑的系统盘开始读失败。");
+      if (events.includes("power-start")) note(tick, "家里跳闸，客厅断电。");
+      if (events.includes("power-end")) note(tick, "电力恢复。");
+      if (events.includes("dns")) note(tick, "宽带重拨，公网 IP 变了，或域名记录失效。");
 
       if (events.includes("scan")) {
-        if (!model.reaches) note(tick, "扫描打到了暴露的地址，但访客路径本来就不通。");
+        if (compromised) note(tick, "网站已经失陷，这一波扫描没有再改变局面。");
+        else if (!model.reaches) note(tick, "扫描打到了暴露的地址，但访客路径本来就不通。");
         else if (model.firewalled) note(tick, "电脑上的防火墙丢掉了扫描包。");
         else {
           compromised = true;
@@ -322,11 +354,11 @@
         }
       }
 
-      if (events.includes("disk")) {
+      if (events.includes("disk") && !diskDead) {
         diskDead = true;
         note(tick, model.backup ? "磁盘损坏。已接上的备份还在，开始把博客文件拷回电脑。" : "磁盘损坏。没有接上备份，静态文件一起消失。");
       }
-      if (diskDead && model.backup && tick === EVENT_AT.restore) {
+      if (events.includes("restore") && diskDead && model.backup) {
         diskDead = false;
         restored = true;
         note(tick, "从备份恢复完成，博客重新可读。");
@@ -339,8 +371,10 @@
       if (events.includes("power-end")) powerDown = false;
 
       if (events.includes("dns")) {
-        if (model.ddnsGuard) note(tick, "电脑上的 DDNS 客户端把域名改到了新的公网 IP。");
-        else {
+        if (model.ddnsGuard) {
+          dnsBroken = false;
+          note(tick, "电脑上的 DDNS 客户端把域名改到了新的公网 IP。");
+        } else if (!dnsBroken) {
           dnsBroken = true;
           note(tick, "没有在电脑上运行 DDNS 更新。域名仍指向旧地址。");
         }
@@ -373,7 +407,8 @@
 
     const total = ok + fail;
     const availability = total ? ok / total : 0;
-    const survivedIncident = incidents.every((name) => {
+    const sawPower = incidents.includes("power");
+    const survivedIncident = !sawPower && incidents.every((name) => {
       if (name === "power") return false;
       if (name === "scan") return !compromised;
       if (name === "disk") return restored;
@@ -593,20 +628,6 @@
     }
   }
 
-  const MODEL_ASSUMPTIONS = [
-    "一次运行 = 180 个时段，播放速度是原来的 5 倍。每时段 2～3 个访客请求。每次运行使用新的随机种子，并随机抽取三种故障。",
-    "旧电脑是边界，本身不接线。网站服务、防火墙、HTTPS、DDNS 更新和备份都接到电脑里的组件上。",
-    "实线表示请求实际穿过。黄色虚线表示逻辑关联，比如域名解析到光猫，或备份挂在网站上。",
-    "端口映射是 ISP 光猫上的配置，不是电脑里的程序。",
-    "组件放上画布后不会自动连线。没接线的防火墙、备份和 DDNS 客户端不生效。",
-    "没有接到流量路径上的防火墙时，一次扫描就会让网站失陷。",
-    "HTTPS 只提高安全分。",
-    "硬盘损坏：备份已接线则稍后恢复，否则一直失败。",
-    "断电持续 30 个时段。Level 0 不能靠家里的设备消掉这次停电。",
-    "DNS 故障：电脑上的 DDNS 客户端已接线则当次更新成功。",
-    "过关：路径可达、防火墙在通路上、备份已接线、可用性 ≥ 90%，并且这次抽到的不是无法在客厅消除的停电。",
-  ];
-
   return {
     SCHEMA_VERSION,
     SAVE_KEY,
@@ -629,7 +650,7 @@
     disconnect,
     trafficPaths,
     inspectModel,
-    chooseIncident: (rng, forced) => chooseIncidents(rng, forced)[0],
+    scheduleEvents,
     simulate,
     serialize,
     deserialize,
@@ -638,6 +659,6 @@
     presentIds,
     isSoftware,
     newSeed,
-    MODEL_ASSUMPTIONS,
+    CYCLES_PER_DAY,
   };
 });
