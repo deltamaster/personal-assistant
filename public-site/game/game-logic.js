@@ -12,12 +12,14 @@
   const PLACEABLE = ["firewall", "https", "backup", "ddnsClient"];
   const SOFTWARE = ["web", "firewall", "https", "ddnsClient"];
   const PC_HOSTED = ["firewall", "https", "ddnsClient"];
+  // 光猫 sits on the home/public boundary; the public IP lives on it. Neither moves.
+  const FIXED = ["ont", "publicIp"];
 
   const DEFAULT_POSITIONS = {
     visitor: { x: 4, y: 42 },
-    ddns: { x: 20, y: 16 },
-    publicIp: { x: 20, y: 62 },
-    ont: { x: 40, y: 42 },
+    ddns: { x: 18, y: 14 },
+    publicIp: { x: 39, y: 14 },
+    ont: { x: 39, y: 40 },
     oldPc: { x: 62, y: 18 },
     web: { x: 66, y: 48 },
     firewall: { x: 78, y: 28 },
@@ -90,7 +92,15 @@
     };
   }
 
+  function clearConnections(state, id) {
+    return {
+      ...state,
+      connections: state.connections.filter((edge) => edge.from !== id && edge.to !== id),
+    };
+  }
+
   function moveComponent(state, id, position) {
+    if (FIXED.includes(id)) return state;
     if (!presentIds(state.placed).includes(id) && id !== "oldPc") return state;
     return {
       ...state,
@@ -113,9 +123,7 @@
     const present = presentIds(state.placed);
     if (from === to) return t("why.same");
     if (!present.includes(from) || !present.includes(to)) return t("why.missing");
-    if (hasEdge(state.connections, from, to) || hasEdge(state.connections, to, from)) {
-      return t("why.duplicate");
-    }
+    // An existing link is toggled off by tryConnect before this check matters.
     const pair = [from, to];
     const has = (id) => pair.includes(id);
 
@@ -179,6 +187,9 @@
   }
 
   function tryConnect(state, from, to, t) {
+    if (from !== to && (hasEdge(state.connections, from, to) || hasEdge(state.connections, to, from))) {
+      return { ok: true, removed: true, reason: null, state: disconnect(state, from, to) };
+    }
     const reason = whyIllegal(state, from, to, t);
     if (reason) return { ok: false, reason, state };
     return {
@@ -498,7 +509,7 @@
       schemaVersion: SCHEMA_VERSION,
       placed,
       connections,
-      positions: { ...DEFAULT_POSITIONS, ...(raw.positions || {}) },
+      positions: { ...DEFAULT_POSITIONS, ...(raw.positions || {}), ont: { ...DEFAULT_POSITIONS.ont }, publicIp: { ...DEFAULT_POSITIONS.publicIp } },
       selectedId: raw.selectedId || null,
     };
   }
@@ -546,11 +557,13 @@
     PLACEABLE,
     SOFTWARE,
     PC_HOSTED,
+    FIXED,
     DEFAULT_POSITIONS,
     defaultState,
     defaultConnections,
     placeComponent,
     removeComponent,
+    clearConnections,
     moveComponent,
     whyIllegal,
     tryConnect,

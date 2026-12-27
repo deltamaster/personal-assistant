@@ -87,6 +87,7 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
   touch-action: none;
   overflow: hidden;
 }
+.chip, .node, .palette { touch-action: none; }
 .canvas.is-drop { outline: 1px dashed var(--yellow); }
 
 .zone {
@@ -98,7 +99,7 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 }
 .zone-public { left: 8px; }
 .zone-home {
-  left: 36%;
+  left: 40%;
   right: 8px;
   bottom: 8px;
   top: 8px;
@@ -158,6 +159,48 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 .node.is-bad { border-color: var(--bad); }
 .node.is-soft { width: 42px; height: 42px; }
 .node.is-soft svg { width: 22px; height: 22px; }
+.node.is-ip { width: 36px; height: 36px; }
+.node.is-ip svg { width: 18px; height: 18px; }
+.node.is-fixed { cursor: default; }
+.node .kill {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--magenta);
+  color: #050508;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+  cursor: pointer;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 9;
+  min-width: 9rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: grid;
+}
+.ctx-menu button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
 
 .packet {
   position: absolute;
@@ -261,6 +304,7 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
     max-height: 42vh;
     overflow: auto;
   }
+  .palette { z-index: 8; }
   .canvas { height: min(62vh, 480px); }
   .hero .goal { font-size: 0.82rem; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }

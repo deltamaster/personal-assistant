@@ -129,7 +129,7 @@
       const pos = state.positions[id] || logic.DEFAULT_POSITIONS[id];
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "node" + (logic.isSoftware(id) ? " is-soft" : "");
+      btn.className = "node" + (logic.isSoftware(id) ? " is-soft" : "") + (id === "publicIp" ? " is-ip" : "") + (logic.FIXED.includes(id) ? " is-fixed" : "");
       btn.style.left = pos.x + "%";
       btn.style.top = pos.y + "%";
       btn.dataset.id = id;
@@ -141,7 +141,15 @@
       if (lastFlags.powerDown && (id === "web" || id === "ont")) btn.classList.add("is-bad");
       if (lastFlags.dnsBroken && id === "ddns") btn.classList.add("is-bad");
       btn.innerHTML = ICONS[id] + '<i class="port" data-port="' + id + '"></i>';
+      if (state.selectedId === id && logic.PLACEABLE.includes(id)) {
+        const close = document.createElement("i");
+        close.className = "kill";
+        close.dataset.kill = id;
+        close.textContent = "×";
+        btn.appendChild(close);
+      }
       btn.addEventListener("pointerdown", (event) => startNodePointer(event, id));
+      btn.addEventListener("contextmenu", (event) => openMenu(event, id));
       nodesEl.appendChild(btn);
     });
     const pc = state.positions.oldPc;
@@ -157,7 +165,48 @@
     if (lastFlags.powerDown || lastFlags.diskDead) handle.classList.add("is-bad");
     handle.innerHTML = ICONS.oldPc + '<i class="port" data-port="oldPc"></i>';
     handle.addEventListener("pointerdown", (event) => startNodePointer(event, "oldPc"));
+    handle.addEventListener("contextmenu", (event) => openMenu(event, "oldPc"));
     nodesEl.appendChild(handle);
+  }
+
+  const menu = document.getElementById("ctx-menu");
+
+  function openMenu(event, id) {
+    event.preventDefault();
+    event.stopPropagation();
+    menu.innerHTML = "";
+    const cut = document.createElement("button");
+    cut.type = "button";
+    cut.textContent = t("menu.cutAll");
+    cut.addEventListener("click", () => {
+      state = logic.clearConnections(state, id);
+      persist();
+      hideMenu();
+      showBanner(t("banner.cut"), false);
+      render();
+    });
+    menu.appendChild(cut);
+    if (logic.PLACEABLE.includes(id) && state.placed.includes(id)) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = t("menu.remove");
+      remove.addEventListener("click", () => {
+        state = logic.removeComponent(state, id);
+        persist();
+        hideMenu();
+        render();
+      });
+      menu.appendChild(remove);
+    }
+    menu.hidden = false;
+    const x = Math.min(event.clientX, window.innerWidth - 180);
+    const y = Math.min(event.clientY, window.innerHeight - 90);
+    menu.style.left = Math.max(8, x) + "px";
+    menu.style.top = Math.max(8, y) + "px";
+  }
+
+  function hideMenu() {
+    menu.hidden = true;
   }
 
   function renderWires() {
@@ -255,41 +304,73 @@
     render();
   }
 
+  // Touch drags end with pointercancel when the browser claims the gesture, so the
+  // last pointermove position is what decides the drop.
+  function trackPointer(onMove, onEnd) {
+    let last = null;
+    const move = (ev) => {
+      last = ev;
+      onMove(ev);
+    };
+    const end = (ev) => {
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", end, true);
+      window.removeEventListener("pointercancel", end, true);
+      const point = ev.type === "pointercancel" && last ? last : ev;
+      onEnd(point, ev.type === "pointercancel");
+    };
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", end, true);
+    window.addEventListener("pointercancel", end, true);
+  }
+
   function startPaletteDrag(event, id) {
     if (state.placed.includes(id) || running) return;
-    event.preventDefault();
-    const move = (ev) => {
-      canvas.classList.add("is-drop");
-    };
-    const up = (ev) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      canvas.classList.remove("is-drop");
-      const rect = canvas.getBoundingClientRect();
-      if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
-        placeAt(id, canvasPoint(ev));
+    if (event.cancelable) event.preventDefault();
+    trackPointer(
+      () => canvas.classList.add("is-drop"),
+      (ev) => {
+        canvas.classList.remove("is-drop");
+        const rect = canvas.getBoundingClientRect();
+        if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+          placeAt(id, canvasPoint(ev));
+        }
       }
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    );
   }
 
   function startNodePointer(event, id) {
     if (running) return;
-    const port = event.target.closest(".port");
-    if (port || connectMode) {
+    if (event.button === 2) return;
+    const kill = event.target.closest(".kill");
+    if (kill) {
       event.preventDefault();
-      beginConnect(id);
-      const up = (ev) => {
-        window.removeEventListener("pointerup", up);
-        const target = document.elementFromPoint(ev.clientX, ev.clientY);
-        const node = target && target.closest("[data-id]");
-        if (node && connectFrom) finishConnect(node.dataset.id);
-      };
-      window.addEventListener("pointerup", up);
+      event.stopPropagation();
+      state = logic.removeComponent(state, kill.dataset.kill);
+      persist();
+      render();
       return;
     }
-    event.preventDefault();
+    const port = event.target.closest(".port");
+    if (port || connectMode) {
+      if (event.cancelable) event.preventDefault();
+      beginConnect(id);
+      trackPointer(
+        () => {},
+        (ev, cancelled) => {
+          const target = document.elementFromPoint(ev.clientX, ev.clientY);
+          const node = target && target.closest("[data-id]");
+          if (node && connectFrom) finishConnect(node.dataset.id);
+          else if (cancelled) {
+            connectFrom = null;
+            connectMode = false;
+            render();
+          }
+        }
+      );
+      return;
+    }
+    if (event.cancelable) event.preventDefault();
     const start = canvasPoint(event);
     const origin = { ...(state.positions[id] || logic.DEFAULT_POSITIONS[id]) };
     let moved = false;
@@ -300,6 +381,7 @@
       if (Math.abs(dx) + Math.abs(dy) > 0.6) moved = true;
       if (!moved) return;
       let next = { x: origin.x + dx, y: origin.y + dy };
+      if (logic.FIXED.includes(id)) return;
       if (logic.PC_HOSTED.includes(id) || id === "web") {
         const box = pcRect();
         next = {
@@ -323,19 +405,14 @@
       renderNodes();
       renderWires();
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      if (!moved) {
+    trackPointer(move, () => {
+      if (!moved || logic.FIXED.includes(id)) {
         state = { ...state, selectedId: id };
-        persist();
-      } else {
-        persist();
+        if (!desktop()) palette.hidden = true;
       }
+      persist();
       render();
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    });
   }
 
   function beginConnect(id) {
@@ -361,7 +438,7 @@
     else {
       state = result.state;
       persist();
-      showBanner(t("banner.legal"), false);
+      showBanner(result.removed ? t("banner.cut") : t("banner.legal"), false);
     }
     connectFrom = null;
     connectMode = false;
@@ -370,6 +447,10 @@
 
   document.getElementById("palette-toggle").addEventListener("click", () => {
     palette.hidden = !palette.hidden;
+    if (!palette.hidden) {
+      state = { ...state, selectedId: null };
+      render();
+    }
   });
   document.getElementById("palette-close").addEventListener("click", () => {
     palette.hidden = true;
@@ -478,6 +559,8 @@
     resultEl.hidden = true;
     metricsEl.hidden = true;
     runStatus.textContent = t("run.running");
+    state = { ...state, selectedId: null };
+    inspector.hidden = true;
     const sim = logic.simulate(state, { seed: logic.newSeed() });
     let index = 0;
     function step() {
@@ -504,6 +587,20 @@
       window.setTimeout(step, 160);
     }
     step();
+  });
+
+  document.addEventListener("contextmenu", (event) => {
+    if (event.target.closest("#canvas")) event.preventDefault();
+  });
+  document.addEventListener("pointerdown", (event) => {
+    if (!menu.hidden && !event.target.closest("#ctx-menu")) hideMenu();
+  });
+  document.addEventListener("selectstart", (event) => {
+    const el = event.target instanceof Element ? event.target : event.target.parentElement;
+    if (el && el.closest("main, .top")) event.preventDefault();
+  });
+  ["gesturestart", "gesturechange"].forEach((name) => {
+    document.addEventListener(name, (event) => event.preventDefault());
   });
 
   window.addEventListener("resize", () => {

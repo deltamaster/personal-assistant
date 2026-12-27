@@ -107,6 +107,28 @@ test("save roundtrip keeps schemaVersion 2", () => {
   assert.deepEqual(loaded.state.placed, ["https"]);
 });
 
+test("connecting an existing pair again removes the link", () => {
+  const state = logic.defaultState();
+  const result = logic.tryConnect(state, "ont", "publicIp", t);
+  assert.equal(result.ok, true);
+  assert.equal(result.removed, true);
+  assert.equal(result.state.connections.some((edge) => edge.from === "publicIp" && edge.to === "ont"), false);
+});
+
+test("optical modem and public IP cannot move", () => {
+  const state = logic.defaultState();
+  assert.deepEqual(logic.moveComponent(state, "ont", { x: 10, y: 10 }).positions.ont, state.positions.ont);
+  assert.deepEqual(logic.moveComponent(state, "publicIp", { x: 10, y: 10 }).positions.publicIp, state.positions.publicIp);
+  const loaded = logic.deserialize({ schemaVersion: 2, placed: [], connections: [], positions: { ont: { x: 5, y: 80 } } });
+  assert.deepEqual(loaded.positions.ont, logic.DEFAULT_POSITIONS.ont);
+});
+
+test("clearing connections removes every link on a component", () => {
+  const state = logic.clearConnections(logic.defaultState(), "ont");
+  assert.equal(state.connections.some((edge) => edge.from === "ont" || edge.to === "ont"), false);
+  assert.equal(state.placed.length, 0);
+});
+
 test("old schema resets", () => {
   const memory = {
     getItem() {

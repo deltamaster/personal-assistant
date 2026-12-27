@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=7" />
+    <link rel="stylesheet" href="/game/game.css?v=8" />
   </head>
   <body>
     <header class="top">
@@ -54,8 +54,9 @@
             <div class="packets" id="packets"></div>
             <div class="nodes" id="nodes"></div>
           </div>
-          <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。从圆点拖到另一个组件即可连线。点连线可断开。</p>
+          <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。连过的两个组件再连一次就断开。右键打开菜单。</p>
         </section>
+        <div class="ctx-menu" id="ctx-menu" hidden></div>
 
         <aside class="palette" id="palette" hidden>
           <div class="palette-head">
@@ -90,8 +91,8 @@
       </details>
     </main>
 
-    <script src="/game/strings.js?v=7"></script>
-    <script src="/game/game-logic.js?v=7"></script>
-    <script src="/game/game.js?v=7"></script>
+    <script src="/game/strings.js?v=8"></script>
+    <script src="/game/game-logic.js?v=8"></script>
+    <script src="/game/game.js?v=8"></script>
   </body>
 </html>
