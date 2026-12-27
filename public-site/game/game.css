@@ -44,6 +44,7 @@ body { overflow-x: hidden; }
 .nav { display: flex; gap: 0.9rem; }
 a { color: var(--cyan); text-decoration: none; }
 .save-note, .hint, .goal, .run-status { color: var(--muted); }
+.run-status:empty { display: none; }
 
 main {
   padding: 0.75rem 0.9rem 2rem;
