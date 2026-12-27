@@ -406,8 +406,13 @@
   }
 
   function buildPostmortem(ctx) {
-    const { incident, model, availability, restored, dnsBroken, grade } = ctx;
+    const { incident, model, availability, compromised, restored, dnsBroken, grade } = ctx;
     const pct = Math.round(availability * 100) + "%";
+    const gap = !model.firewalled
+      ? "防火墙还没接在光猫到网站的通路上。"
+      : !model.backup
+        ? "备份还没放上，或没接到旧电脑或网站。"
+        : "可用性还没到 90%。";
     if (grade === "pass") {
       return {
         title: "这次抽到的故障被挡住了",
@@ -426,6 +431,15 @@
         lesson: "对外服务先要有一条说得清的入口路径。",
       };
     }
+    if (incident === "scan" && !compromised) {
+      return {
+        title: "扫描被防火墙挡住了，但还没过关",
+        cause: "光猫映射进来的探测被电脑上的防火墙丢掉了。",
+        impact: "可用性 " + pct + "。",
+        next: gap,
+        lesson: "挡住这一次不等于准备好了。下一次抽到的可能是坏盘。",
+      };
+    }
     if (incident === "scan") {
       return {
         title: "扫描打穿了客厅网站",
@@ -442,7 +456,7 @@
         title: restored ? "硬盘坏过，但备份救回来了" : "硬盘坏了，博客一起没了",
         cause: restored ? "单盘故障发生了。备份已接线，文件被拷回。" : "静态文件只在这一块盘上，备份没放上或没接到电脑。",
         impact: "可用性 " + pct + "。",
-        next: restored ? "备份让这次可以恢复。家里停电仍会让整站停下。" : "放入备份并接到旧电脑或网站服务。",
+        next: restored ? gap : "放入备份并接到旧电脑或网站服务。",
         lesson: "备份的意义是你真的能恢复。",
       };
     }
@@ -459,7 +473,7 @@
       title: dnsBroken ? "名字找不到家了" : "解析还在，其他缺口仍在",
       cause: dnsBroken ? "公网 IP 变了，电脑上没有接好 DDNS 更新客户端。" : "DDNS 客户端跟上了地址变化。",
       impact: "可用性 " + pct + "。",
-      next: dnsBroken ? "把 DDNS 更新放进旧电脑，并接到域名或电脑。" : "继续检查防火墙和备份是否接线。",
+      next: dnsBroken ? "把 DDNS 更新放进旧电脑，并接到域名或电脑。" : gap,
       lesson: "访客先问域名。名字错了，后面的架构都不会被访问到。",
     };
   }

@@ -63,6 +63,17 @@ test("wired kit survives scan", () => {
   assert.equal(result.grade, "pass");
 });
 
+test("blocked scan without backup does not claim a breach", () => {
+  let state = logic.placeComponent(logic.defaultState(), "firewall");
+  state = logic.disconnect(state, "ont", "web");
+  state = logic.tryConnect(state, "ont", "firewall", t).state;
+  state = logic.tryConnect(state, "firewall", "web", t).state;
+  const result = logic.simulate(state, { incident: "scan", seed: 5 });
+  assert.notEqual(result.grade, "pass");
+  assert.doesNotMatch(result.postmortem.title, /打穿/);
+  assert.match(result.postmortem.next, /备份/);
+});
+
 test("power outage cannot be cleared in Level 0", () => {
   const result = logic.simulate(wireKit(), { incident: "power", seed: 3 });
   assert.equal(result.incident, "power");
