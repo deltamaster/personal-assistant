@@ -5,43 +5,32 @@
   const nodesEl = document.getElementById("nodes");
   const wiresEl = document.getElementById("wires");
   const packetsEl = document.getElementById("packets");
+  const pcBox = document.getElementById("pc-box");
+  const palette = document.getElementById("palette");
   const paletteList = document.getElementById("palette-list");
+  const inspector = document.getElementById("inspector");
   const inspectorBody = document.getElementById("inspector-body");
   const banner = document.getElementById("banner");
   const saveNote = document.getElementById("save-note");
   const connectBtn = document.getElementById("connect-btn");
   const runBtn = document.getElementById("run-btn");
   const resetBtn = document.getElementById("reset-btn");
-  const incidentEl = document.getElementById("incident");
   const runStatus = document.getElementById("run-status");
   const runLog = document.getElementById("run-log");
   const resultEl = document.getElementById("result");
   const metricsEl = document.getElementById("metrics");
 
-  const LAYOUT = {
-    visitor: { x: 3, y: 40 },
-    ddns: { x: 20, y: 18 },
-    publicIp: { x: 20, y: 62 },
-    ddnsGuard: { x: 20, y: 3, slot: true },
-    portMap: { x: 42, y: 40 },
-    firewall: { x: 60, y: 18, slot: true },
-    https: { x: 60, y: 62, slot: true },
-    oldPc: { x: 80, y: 40 },
-    backup: { x: 80, y: 76, slot: true },
-    ups: { x: 60, y: 80, slot: true },
-  };
-
-  const SHORT = {
-    visitor: "打开博客",
-    ddns: "解析域名",
-    publicIp: "家宽地址",
-    portMap: "转到内网",
-    oldPc: "单点 · 静态站",
-    firewall: "收暴露面",
-    https: "加密访问",
-    backup: "可恢复副本",
-    ups: "短暂停电",
-    ddnsGuard: "跟上新 IP",
+  const ICONS = {
+    visitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-4.5 7-4.5S17.5 16 19 19"/></svg>',
+    ddns: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.8 2.5 13.2 0 16M12 4c-2.5 2.8-2.5 13.2 0 16"/></svg>',
+    publicIp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="6" width="16" height="12"/><path d="M8 12h8"/></svg>',
+    ont: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="8" width="18" height="9"/><path d="M7 8V5m10 3V5M8 12.5h2m4 0h2"/></svg>',
+    oldPc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/></svg>',
+    web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="14"/><path d="M4 9h16M8 13h8"/></svg>',
+    firewall: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>',
+    https: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="11" width="12" height="9"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></svg>',
+    backup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7"/></svg>',
+    ddnsClient: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 0 1 13.5-5.8L20 8"/><path d="M20 12a8 8 0 0 1-13.5 5.8L4 16"/><path d="M20 4v4h-4M4 20v-4h4"/></svg>',
   };
 
   let storage = null;
@@ -59,19 +48,20 @@
   let connectFrom = null;
   let running = false;
   let lastFlags = {};
+  let selectedWire = null;
+  let packetGen = 0;
+  const desktop = () => window.matchMedia("(min-width: 901px)").matches;
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     el.textContent = t(el.getAttribute("data-i18n"));
   });
-
   saveNote.textContent = persisted ? t("save.ok") : t("save.memory");
-
-  const modelList = document.getElementById("model-list");
   logic.MODEL_ASSUMPTIONS.forEach((line) => {
     const li = document.createElement("li");
     li.textContent = line;
-    modelList.appendChild(li);
+    document.getElementById("model-list").appendChild(li);
   });
+  if (desktop()) palette.hidden = false;
 
   function persist() {
     persisted = logic.writeSave(storage, state);
@@ -84,83 +74,119 @@
     banner.style.borderColor = bad ? "var(--magenta)" : "var(--cyan)";
   }
 
+  function canvasPoint(event) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * 100,
+      y: ((event.clientY - rect.top) / rect.height) * 100,
+    };
+  }
+
+  function pcRect() {
+    const pos = state.positions.oldPc || logic.DEFAULT_POSITIONS.oldPc;
+    return { x: pos.x, y: pos.y, w: 32, h: 62 };
+  }
+
+  function insidePc(pos) {
+    const box = pcRect();
+    return pos.x >= box.x && pos.x <= box.x + box.w - 6 && pos.y >= box.y + 6 && pos.y <= box.y + box.h - 8;
+  }
+
   function nodeCenter(id) {
     const el = nodesEl.querySelector('[data-id="' + id + '"]');
     if (!el) return null;
-    return {
-      x: el.offsetLeft + el.offsetWidth / 2,
-      y: el.offsetTop + el.offsetHeight / 2,
-    };
+    return { x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2 };
+  }
+
+  function renderPcBox() {
+    const box = pcRect();
+    pcBox.style.left = box.x + "%";
+    pcBox.style.top = box.y + "%";
+    pcBox.style.width = box.w + "%";
+    pcBox.style.height = box.h + "%";
   }
 
   function renderPalette() {
     paletteList.innerHTML = "";
     logic.PLACEABLE.forEach((id) => {
       const placed = state.placed.includes(id);
-      const li = document.createElement("li");
-      li.className = "chip" + (placed ? " is-placed" : "");
-      li.draggable = !placed;
-      li.dataset.id = id;
-      li.innerHTML =
-        "<strong></strong><p></p><button type='button' class='btn'></button>";
-      li.querySelector("strong").textContent = t("comp." + id + ".name");
-      li.querySelector("p").textContent = t("comp." + id + ".role");
-      const btn = li.querySelector("button");
-      btn.textContent = placed ? t("palette.placed") : t("palette.place");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (placed ? " is-placed" : "");
+      btn.dataset.id = id;
       btn.disabled = placed;
-      btn.addEventListener("click", () => place(id));
-      li.addEventListener("dragstart", (event) => {
-        event.dataTransfer.setData("text/plain", id);
-      });
-      paletteList.appendChild(li);
+      btn.innerHTML = ICONS[id] + "<span></span>";
+      btn.querySelector("span").textContent = t("comp." + id + ".name");
+      btn.addEventListener("pointerdown", (event) => startPaletteDrag(event, id));
+      paletteList.appendChild(btn);
     });
   }
 
   function renderNodes() {
     nodesEl.innerHTML = "";
-    const ids = logic.LOCKED.concat(logic.PLACEABLE);
-    ids.forEach((id) => {
-      const placed = logic.LOCKED.includes(id) || state.placed.includes(id);
-      const pos = LAYOUT[id];
+    logic.presentIds(state.placed).forEach((id) => {
+      if (id === "oldPc") return;
+      const pos = state.positions[id] || logic.DEFAULT_POSITIONS[id];
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "node" + (placed ? "" : " slot");
+      btn.className = "node" + (logic.isSoftware(id) ? " is-soft" : "");
       btn.style.left = pos.x + "%";
       btn.style.top = pos.y + "%";
       btn.dataset.id = id;
-      btn.disabled = !placed;
+      btn.title = t("comp." + id + ".name");
+      btn.setAttribute("aria-label", t("comp." + id + ".name"));
       if (state.selectedId === id) btn.classList.add("is-selected");
-      if (lastFlags.compromised && id === "oldPc") btn.classList.add("is-bad");
-      if (lastFlags.diskDead && id === "oldPc") btn.classList.add("is-bad");
-      if (lastFlags.powerDown && (id === "oldPc" || id === "portMap")) btn.classList.add("is-bad");
+      if (lastFlags.compromised && (id === "web" || id === "oldPc")) btn.classList.add("is-bad");
+      if (lastFlags.diskDead && id === "web") btn.classList.add("is-bad");
+      if (lastFlags.powerDown && (id === "web" || id === "ont")) btn.classList.add("is-bad");
       if (lastFlags.dnsBroken && id === "ddns") btn.classList.add("is-bad");
-      btn.innerHTML = "<strong></strong><small></small>";
-      btn.querySelector("strong").textContent = t("comp." + id + ".name");
-      btn.querySelector("small").textContent = placed ? SHORT[id] : t("palette.place");
-      if (placed) {
-        btn.addEventListener("click", () => onNodeClick(id));
-      }
+      btn.innerHTML = ICONS[id] + '<i class="port" data-port="' + id + '"></i>';
+      btn.addEventListener("pointerdown", (event) => startNodePointer(event, id));
       nodesEl.appendChild(btn);
     });
+    const pc = state.positions.oldPc;
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = "node";
+    handle.style.left = pc.x + "%";
+    handle.style.top = pc.y + 8 + "%";
+    handle.dataset.id = "oldPc";
+    handle.title = t("comp.oldPc.name");
+    handle.setAttribute("aria-label", t("comp.oldPc.name"));
+    if (state.selectedId === "oldPc") handle.classList.add("is-selected");
+    if (lastFlags.powerDown || lastFlags.diskDead) handle.classList.add("is-bad");
+    handle.innerHTML = ICONS.oldPc + '<i class="port" data-port="oldPc"></i>';
+    handle.addEventListener("pointerdown", (event) => startNodePointer(event, "oldPc"));
+    nodesEl.appendChild(handle);
   }
 
   function renderWires() {
     wiresEl.innerHTML = "";
     state.connections.forEach((edge) => {
-      if (!LAYOUT[edge.from] || !LAYOUT[edge.to]) return;
-      if (
-        logic.PLACEABLE.includes(edge.from) &&
-        !state.placed.includes(edge.from)
-      )
-        return;
-      if (logic.PLACEABLE.includes(edge.to) && !state.placed.includes(edge.to)) return;
       const a = nodeCenter(edge.from);
       const b = nodeCenter(edge.to);
       if (!a || !b) return;
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       const mid = (a.x + b.x) / 2;
-      path.setAttribute("d", "M " + a.x + " " + a.y + " C " + mid + " " + a.y + ", " + mid + " " + b.y + ", " + b.x + " " + b.y);
-      path.setAttribute("class", "wire" + (edge.kind === "depend" ? " depend" : ""));
+      const d = "M " + a.x + " " + a.y + " C " + mid + " " + a.y + ", " + mid + " " + b.y + ", " + b.x + " " + b.y;
+      const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      hit.setAttribute("d", d);
+      hit.setAttribute("class", "wire-hit");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute(
+        "class",
+        "wire" + (edge.kind === "depend" ? " depend" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
+      );
+      const cut = () => {
+        state = logic.disconnect(state, edge.from, edge.to);
+        selectedWire = null;
+        persist();
+        showBanner(t("banner.cut"), false);
+        render();
+      };
+      hit.addEventListener("click", cut);
+      path.addEventListener("click", cut);
+      wiresEl.appendChild(hit);
       wiresEl.appendChild(path);
     });
   }
@@ -168,24 +194,31 @@
   function renderInspector() {
     const id = state.selectedId;
     if (!id) {
-      inspectorBody.innerHTML = "<p class='hint'>" + t("inspector.empty") + "</p>";
+      inspector.hidden = true;
+      inspectorBody.innerHTML = "";
       return;
     }
-    const links = state.connections
-      .filter((edge) => edge.from === id || edge.to === id)
-      .map((edge) => t("comp." + edge.from + ".name") + " → " + t("comp." + edge.to + ".name"));
-    inspectorBody.innerHTML =
-      "<h3></h3><dl><dt>" +
-      t("inspector.role") +
-      "</dt><dd class='role'></dd><dt>" +
-      t("inspector.links") +
-      "</dt><dd class='links'></dd><dt>" +
-      t("inspector.risk") +
-      "</dt><dd class='risk'></dd></dl>";
+    inspector.hidden = false;
+    const links = state.connections.filter((edge) => edge.from === id || edge.to === id);
+    inspectorBody.innerHTML = "<h3></h3><p class='role'></p><p class='risk'></p><div class='links'></div>";
     inspectorBody.querySelector("h3").textContent = t("comp." + id + ".name");
     inspectorBody.querySelector(".role").textContent = t("comp." + id + ".role");
-    inspectorBody.querySelector(".links").textContent = links.length ? links.join("；") : t("inspector.none");
     inspectorBody.querySelector(".risk").textContent = t("comp." + id + ".risk");
+    const box = inspectorBody.querySelector(".links");
+    if (!links.length) box.textContent = t("inspector.none");
+    links.forEach((edge) => {
+      const row = document.createElement("div");
+      row.className = "link-row";
+      row.innerHTML = "<span></span><button type='button' class='btn'></button>";
+      row.querySelector("span").textContent = t("comp." + edge.from + ".name") + " → " + t("comp." + edge.to + ".name");
+      row.querySelector("button").textContent = t("inspector.cut");
+      row.querySelector("button").addEventListener("click", () => {
+        state = logic.disconnect(state, edge.from, edge.to);
+        persist();
+        render();
+      });
+      box.appendChild(row);
+    });
     if (logic.PLACEABLE.includes(id) && state.placed.includes(id)) {
       const remove = document.createElement("button");
       remove.type = "button";
@@ -201,6 +234,7 @@
   }
 
   function render() {
+    renderPcBox();
     renderPalette();
     renderNodes();
     renderInspector();
@@ -209,49 +243,136 @@
     connectBtn.textContent = connectMode ? t("canvas.connectOn") : t("canvas.connect");
   }
 
-  function place(id) {
-    if (running) return;
-    state = logic.placeComponent(state, id);
+  function placeAt(id, pos) {
+    if (running || state.placed.includes(id)) return;
+    if (logic.PC_HOSTED.includes(id) && !insidePc(pos)) {
+      showBanner(t("banner.needPc"), true);
+      return;
+    }
+    state = logic.placeComponent(state, id, pos);
     persist();
+    if (!desktop()) palette.hidden = true;
     render();
   }
 
-  function onNodeClick(id) {
-    if (connectMode) {
-      if (!connectFrom) {
-        connectFrom = id;
-        state = { ...state, selectedId: id };
-        render();
-        return;
+  function startPaletteDrag(event, id) {
+    if (state.placed.includes(id) || running) return;
+    event.preventDefault();
+    const move = (ev) => {
+      canvas.classList.add("is-drop");
+    };
+    const up = (ev) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      canvas.classList.remove("is-drop");
+      const rect = canvas.getBoundingClientRect();
+      if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+        placeAt(id, canvasPoint(ev));
       }
-      const result = logic.tryConnect(state, connectFrom, id, t);
-      if (!result.ok) {
-        showBanner(t("banner.illegal") + "：" + result.reason, true);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  function startNodePointer(event, id) {
+    if (running) return;
+    const port = event.target.closest(".port");
+    if (port || connectMode) {
+      event.preventDefault();
+      beginConnect(id);
+      const up = (ev) => {
+        window.removeEventListener("pointerup", up);
+        const target = document.elementFromPoint(ev.clientX, ev.clientY);
+        const node = target && target.closest("[data-id]");
+        if (node && connectFrom) finishConnect(node.dataset.id);
+      };
+      window.addEventListener("pointerup", up);
+      return;
+    }
+    event.preventDefault();
+    const start = canvasPoint(event);
+    const origin = { ...(state.positions[id] || logic.DEFAULT_POSITIONS[id]) };
+    let moved = false;
+    const move = (ev) => {
+      const now = canvasPoint(ev);
+      const dx = now.x - start.x;
+      const dy = now.y - start.y;
+      if (Math.abs(dx) + Math.abs(dy) > 0.6) moved = true;
+      if (!moved) return;
+      let next = { x: origin.x + dx, y: origin.y + dy };
+      if (logic.PC_HOSTED.includes(id) || id === "web") {
+        const box = pcRect();
+        next = {
+          x: Math.max(box.x + 1, Math.min(box.x + box.w - 8, next.x)),
+          y: Math.max(box.y + 8, Math.min(box.y + box.h - 10, next.y)),
+        };
+      }
+      if (id === "oldPc") {
+        const dxPc = next.x - state.positions.oldPc.x;
+        const dyPc = next.y - state.positions.oldPc.y;
+        const positions = { ...state.positions, oldPc: next };
+        ["web"].concat(state.placed.filter((item) => logic.PC_HOSTED.includes(item))).forEach((child) => {
+          const cur = positions[child] || logic.DEFAULT_POSITIONS[child];
+          positions[child] = { x: cur.x + dxPc, y: cur.y + dyPc };
+        });
+        state = { ...state, positions };
       } else {
-        state = result.state;
-        persist();
-        showBanner(t("banner.legal"), false);
+        state = logic.moveComponent(state, id, next);
       }
+      renderPcBox();
+      renderNodes();
+      renderWires();
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!moved) {
+        state = { ...state, selectedId: id };
+        persist();
+      } else {
+        persist();
+      }
+      render();
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  }
+
+  function beginConnect(id) {
+    if (!connectFrom) {
+      connectFrom = id;
+      connectMode = true;
+      state = { ...state, selectedId: id };
+      render();
+      return;
+    }
+    finishConnect(id);
+  }
+
+  function finishConnect(id) {
+    if (!connectFrom || connectFrom === id) {
       connectFrom = null;
       connectMode = false;
       render();
       return;
     }
-    state = { ...state, selectedId: id };
-    persist();
+    const result = logic.tryConnect(state, connectFrom, id, t);
+    if (!result.ok) showBanner(t("banner.illegal") + "：" + result.reason, true);
+    else {
+      state = result.state;
+      persist();
+      showBanner(t("banner.legal"), false);
+    }
+    connectFrom = null;
+    connectMode = false;
     render();
   }
 
-  canvas.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    canvas.classList.add("is-drop");
+  document.getElementById("palette-toggle").addEventListener("click", () => {
+    palette.hidden = !palette.hidden;
   });
-  canvas.addEventListener("dragleave", () => canvas.classList.remove("is-drop"));
-  canvas.addEventListener("drop", (event) => {
-    event.preventDefault();
-    canvas.classList.remove("is-drop");
-    const id = event.dataTransfer.getData("text/plain");
-    if (logic.PLACEABLE.includes(id)) place(id);
+  document.getElementById("palette-close").addEventListener("click", () => {
+    palette.hidden = true;
   });
 
   connectBtn.addEventListener("click", () => {
@@ -259,6 +380,24 @@
     connectFrom = null;
     showBanner(connectMode ? t("canvas.connectOn") : "", false);
     render();
+  });
+
+  canvas.addEventListener("click", (event) => {
+    if (event.target === canvas || event.target.classList.contains("zone") || event.target === pcBox) {
+      state = { ...state, selectedId: null };
+      render();
+    }
+  });
+
+  window.addEventListener("keydown", (event) => {
+    if (running) return;
+    if ((event.key === "Delete" || event.key === "Backspace") && state.selectedId) {
+      if (logic.PLACEABLE.includes(state.selectedId)) {
+        state = logic.removeComponent(state, state.selectedId);
+        persist();
+        render();
+      }
+    }
   });
 
   resetBtn.addEventListener("click", () => {
@@ -275,8 +414,6 @@
     render();
   });
 
-  let packetGen = 0;
-
   function clearPackets() {
     packetGen += 1;
     packetsEl.innerHTML = "";
@@ -289,7 +426,6 @@
     dot.className = "packet" + (kind === "fail" ? " fail" : "");
     packetsEl.appendChild(dot);
     const start = performance.now();
-    const duration = 700;
     function frame(now) {
       if (gen !== packetGen || !dot.isConnected) return;
       const points = path.map(nodeCenter);
@@ -297,7 +433,7 @@
         requestAnimationFrame(frame);
         return;
       }
-      const tnorm = Math.min(1, (now - start) / duration);
+      const tnorm = Math.min(1, (now - start) / 700);
       const segs = points.length - 1;
       const scaled = tnorm * segs;
       const i = Math.min(segs - 1, Math.floor(scaled));
@@ -316,12 +452,6 @@
     requestAnimationFrame(frame);
   }
 
-  function gradeLabel(grade) {
-    if (grade === "pass") return t("result.pass");
-    if (grade === "barely") return t("result.barely");
-    return t("result.fail");
-  }
-
   function showResult(sim) {
     metricsEl.hidden = false;
     document.getElementById("metric-avail").textContent = Math.round(sim.availability * 100) + "%";
@@ -329,23 +459,14 @@
     document.getElementById("metric-fail").textContent = String(sim.fail);
     document.getElementById("metric-sec").textContent = String(sim.security);
     resultEl.hidden = false;
-    resultEl.innerHTML =
-      "<p class='grade " +
-      sim.grade +
-      "'></p><h3></h3><p><strong></strong> <span class='cause'></span></p><p><strong></strong> <span class='impact'></span></p><p><strong></strong> <span class='next'></span></p><p><strong></strong> <span class='lesson'></span></p><p class='hint'></p>";
-    resultEl.querySelector(".grade").textContent = gradeLabel(sim.grade);
+    resultEl.innerHTML = "<p class='grade " + sim.grade + "'></p><h3></h3><p class='cause'></p><p class='impact'></p><p class='next'></p><p class='lesson'></p><p class='hint'></p>";
+    resultEl.querySelector(".grade").textContent = sim.grade === "pass" ? t("result.pass") : sim.grade === "barely" ? t("result.barely") : t("result.fail");
     resultEl.querySelector("h3").textContent = t("result.postmortem") + " · " + sim.postmortem.title;
-    const labels = resultEl.querySelectorAll("strong");
-    labels[0].textContent = t("result.cause");
-    labels[1].textContent = t("result.impact");
-    labels[2].textContent = t("result.next");
-    labels[3].textContent = t("result.lesson");
-    resultEl.querySelector(".cause").textContent = sim.postmortem.cause;
-    resultEl.querySelector(".impact").textContent = sim.postmortem.impact;
-    resultEl.querySelector(".next").textContent = sim.postmortem.next;
-    resultEl.querySelector(".lesson").textContent = sim.postmortem.lesson;
-    resultEl.querySelector(".hint").textContent =
-      t("incident." + sim.incident + ".name") + " · seed " + sim.seed;
+    resultEl.querySelector(".cause").textContent = t("result.cause") + "：" + sim.postmortem.cause;
+    resultEl.querySelector(".impact").textContent = t("result.impact") + "：" + sim.postmortem.impact;
+    resultEl.querySelector(".next").textContent = t("result.next") + "：" + sim.postmortem.next;
+    resultEl.querySelector(".lesson").textContent = t("result.lesson") + "：" + sim.postmortem.lesson;
+    resultEl.querySelector(".hint").textContent = t("incident." + sim.incident + ".name") + " · seed " + sim.seed;
   }
 
   runBtn.addEventListener("click", () => {
@@ -357,10 +478,7 @@
     resultEl.hidden = true;
     metricsEl.hidden = true;
     runStatus.textContent = t("run.running");
-    const sim = logic.simulate(state, {
-      incident: incidentEl.value,
-      seed: logic.DEFAULT_SEED,
-    });
+    const sim = logic.simulate(state, { seed: logic.newSeed() });
     let index = 0;
     function step() {
       if (index >= sim.frames.length) {
@@ -377,25 +495,21 @@
       const item = sim.timeline.find((entry) => entry.tick === frame.tick);
       if (item) {
         const li = document.createElement("li");
-        li.textContent = "t" + item.tick + " · " + item.text;
+        li.textContent = item.text;
         runLog.appendChild(li);
-        runLog.scrollTop = runLog.scrollHeight;
       }
       renderNodes();
       renderWires();
       index += 1;
       window.setTimeout(step, 160);
     }
-    sim.timeline
-      .filter((entry) => entry.tick === 0)
-      .forEach((entry) => {
-        const li = document.createElement("li");
-        li.textContent = entry.text;
-        runLog.appendChild(li);
-      });
     step();
   });
 
-  window.addEventListener("resize", () => renderWires());
+  window.addEventListener("resize", () => {
+    if (desktop()) palette.hidden = false;
+    renderWires();
+    renderPcBox();
+  });
   render();
 })();

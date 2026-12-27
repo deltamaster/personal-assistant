@@ -4,68 +4,82 @@ const logic = require("./game-logic");
 
 const t = (key) => key;
 
-test("default path reaches the living-room PC", () => {
+function wireKit() {
+  let state = logic.defaultState();
+  state = logic.placeComponent(state, "firewall");
+  state = logic.placeComponent(state, "backup");
+  state = logic.placeComponent(state, "https");
+  state = logic.placeComponent(state, "ddnsClient");
+  state = logic.disconnect(state, "ont", "web");
+  state = logic.tryConnect(state, "ont", "firewall", t).state;
+  state = logic.tryConnect(state, "firewall", "web", t).state;
+  state = logic.tryConnect(state, "https", "web", t).state;
+  state = logic.tryConnect(state, "backup", "oldPc", t).state;
+  state = logic.tryConnect(state, "ddnsClient", "ddns", t).state;
+  return state;
+}
+
+test("default path reaches the website service", () => {
   const state = logic.defaultState();
-  assert.equal(logic.pathReachesPc(state.connections), true);
+  assert.equal(logic.inspectModel(state).reaches, true);
   assert.equal(logic.inspectModel(state).firewalled, false);
 });
 
-test("placing a firewall rewires traffic through it", () => {
+test("placing a firewall does not auto-wire it", () => {
   const state = logic.placeComponent(logic.defaultState(), "firewall");
-  const model = logic.inspectModel(state);
-  assert.equal(model.firewalled, true);
-  assert.deepEqual(
-    state.connections.filter((edge) => edge.kind === "traffic").map((edge) => edge.from + ">" + edge.to),
-    ["visitor>ddns", "ddns>publicIp", "publicIp>portMap", "portMap>firewall", "firewall>oldPc"]
-  );
+  assert.equal(state.connections.some((edge) => edge.from === "firewall" || edge.to === "firewall"), false);
+  assert.equal(logic.inspectModel(state).firewalled, false);
 });
 
-test("DNS cannot connect directly to the PC", () => {
-  const state = logic.defaultState();
-  assert.equal(logic.whyIllegal(state, "ddns", "oldPc", t), "why.dnsDirectPc");
-  const result = logic.tryConnect(state, "visitor", "backup", t);
-  assert.equal(result.ok, false);
-});
-
-test("visitor cannot jump onto the LAN PC", () => {
-  const state = logic.defaultState();
-  assert.equal(logic.whyIllegal(state, "visitor", "oldPc", t), "why.visitorLan");
-});
-
-test("bare start fails the scan incident", () => {
-  const result = logic.simulate(logic.defaultState(), { incident: "auto", seed: 1 });
-  assert.equal(result.incident, "scan");
-  assert.equal(result.grade, "fail");
-  assert.equal(result.model.reaches, true);
-  assert.ok(result.availability < 0.9);
-  assert.match(result.postmortem.cause, /防火墙|扫描|暴露/);
-});
-
-test("disk without backup fails and stays failed", () => {
-  const result = logic.simulate(logic.defaultState(), { incident: "disk", seed: 1 });
-  assert.equal(result.incident, "disk");
-  assert.ok(result.frames.slice(-1)[0].flags.diskDead);
-  assert.equal(result.grade === "pass", false);
-});
-
-test("full Level 0 kit passes a short run", () => {
-  let state = logic.defaultState();
-  for (const id of logic.PLACEABLE) state = logic.placeComponent(state, id);
-  const result = logic.simulate(state, { incident: "auto", seed: 7 });
-  assert.equal(result.incident, "power");
-  assert.equal(result.grade, "pass");
-  assert.ok(result.availability >= 0.9);
-});
-
-test("backup restores after disk failure", () => {
+test("manual firewall wiring protects the path", () => {
   let state = logic.placeComponent(logic.defaultState(), "firewall");
-  state = logic.placeComponent(state, "backup");
-  const result = logic.simulate(state, { incident: "disk", seed: 3 });
-  assert.equal(result.frames.some((frame) => frame.flags.restored), true);
-  assert.equal(result.frames.slice(-1)[0].flags.diskDead, false);
+  state = logic.disconnect(state, "ont", "web");
+  state = logic.tryConnect(state, "ont", "firewall", t).state;
+  state = logic.tryConnect(state, "firewall", "web", t).state;
+  assert.equal(logic.inspectModel(state).firewalled, true);
 });
 
-test("save roundtrip keeps schemaVersion", () => {
+test("placed components can be removed with their wires", () => {
+  let state = logic.placeComponent(logic.defaultState(), "backup");
+  state = logic.tryConnect(state, "backup", "oldPc", t).state;
+  state = logic.removeComponent(state, "backup");
+  assert.deepEqual(state.placed, []);
+  assert.equal(state.connections.some((edge) => edge.from === "backup" || edge.to === "backup"), false);
+});
+
+test("DNS cannot connect directly to the website", () => {
+  const state = logic.defaultState();
+  assert.equal(logic.whyIllegal(state, "ddns", "web", t), "why.dnsDirectPc");
+});
+
+test("scan without firewall fails", () => {
+  const result = logic.simulate(logic.defaultState(), { incident: "scan", seed: 1 });
+  assert.equal(result.grade, "fail");
+  assert.ok(result.availability < 0.9);
+});
+
+test("wired kit survives scan", () => {
+  const result = logic.simulate(wireKit(), { incident: "scan", seed: 7 });
+  assert.equal(result.grade, "pass");
+});
+
+test("power outage cannot be cleared in Level 0", () => {
+  const result = logic.simulate(wireKit(), { incident: "power", seed: 3 });
+  assert.equal(result.incident, "power");
+  assert.notEqual(result.grade, "pass");
+  assert.match(result.postmortem.lesson, /上云|单点/);
+});
+
+test("random incident uses the provided seed", () => {
+  const a = logic.simulate(logic.defaultState(), { seed: 11 });
+  const b = logic.simulate(logic.defaultState(), { seed: 11 });
+  const c = logic.simulate(logic.defaultState(), { seed: 99 });
+  assert.equal(a.incident, b.incident);
+  assert.equal(a.seed, 11);
+  assert.ok(logic.INCIDENTS.includes(c.incident));
+});
+
+test("save roundtrip keeps schemaVersion 2", () => {
   const memory = {
     data: {},
     getItem(key) {
@@ -75,15 +89,19 @@ test("save roundtrip keeps schemaVersion", () => {
       this.data[key] = value;
     },
   };
-  let state = logic.placeComponent(logic.defaultState(), "https");
+  const state = logic.placeComponent(logic.defaultState(), "https");
   assert.equal(logic.writeSave(memory, state), true);
   const loaded = logic.loadSave(memory);
-  assert.equal(loaded.state.schemaVersion, 1);
+  assert.equal(loaded.state.schemaVersion, 2);
   assert.deepEqual(loaded.state.placed, ["https"]);
 });
 
-test("blocked storage stays in memory", () => {
-  const loaded = logic.loadSave(null);
-  assert.equal(loaded.persisted, false);
-  assert.equal(logic.writeSave(null, logic.defaultState()), false);
+test("old schema resets", () => {
+  const memory = {
+    getItem() {
+      return JSON.stringify({ schemaVersion: 1, placed: ["ups"] });
+    },
+    setItem() {},
+  };
+  assert.deepEqual(logic.loadSave(memory).state.placed, []);
 });
