@@ -17,9 +17,8 @@
   // A dynamic home IP often changes every few weeks; about every 18 days here.
   const SCAN_GAP = [14, 22];
   const DNS_GAP = [28, 44];
-  // Chance per 90-day run. A single home disk rarely dies in a quarter; city power cuts are uncommon.
-  const DISK_CHANCE = 0.35;
-  const POWER_CHANCE = 0.45;
+  // Every run includes at least one of each fault, even though a home disk rarely dies in a quarter.
+  // A second outage stays uncommon. Each outage lasts one cycle.
   const SECOND_POWER_CHANCE = 0.15;
 
   const LOCKED = ["visitor", "ddns", "ont", "oldPc", "web"];
@@ -270,7 +269,7 @@
     return range[0] + Math.floor(rng() * (range[1] - range[0] + 1));
   }
 
-  // Events keyed by cycle. Scans and DNS changes repeat; disk and power may or may not happen.
+  // Events keyed by cycle. Scans and DNS changes repeat. Disk and power each happen at least once.
   function scheduleEvents(rng, forced) {
     const at = {};
     const add = (tick, name) => {
@@ -291,21 +290,17 @@
     }
     for (let tick = 6 + Math.floor(rng() * 8); tick <= TICKS; tick += gap(rng, SCAN_GAP)) add(tick, "scan");
     for (let tick = 12 + Math.floor(rng() * 12); tick <= TICKS; tick += gap(rng, DNS_GAP)) add(tick, "dns");
-    if (rng() < DISK_CHANCE) {
-      const diskAt = 20 + Math.floor(rng() * (TICKS - 24));
-      add(diskAt, "disk");
-      add(diskAt + RESTORE_CYCLES, "restore");
-    }
-    if (rng() < POWER_CHANCE) {
-      const first = 16 + Math.floor(rng() * (TICKS - 20));
-      add(first, "power-start");
-      add(first + OUTAGE_CYCLES, "power-end");
-      if (rng() < SECOND_POWER_CHANCE) {
-        let second = 16 + Math.floor(rng() * (TICKS - 20));
-        if (Math.abs(second - first) < 3) second = Math.min(TICKS - 1, first + 6);
-        add(second, "power-start");
-        add(second + OUTAGE_CYCLES, "power-end");
-      }
+    const diskAt = 20 + Math.floor(rng() * (TICKS - 24));
+    add(diskAt, "disk");
+    add(diskAt + RESTORE_CYCLES, "restore");
+    const first = 16 + Math.floor(rng() * (TICKS - 20));
+    add(first, "power-start");
+    add(first + OUTAGE_CYCLES, "power-end");
+    if (rng() < SECOND_POWER_CHANCE) {
+      let second = 16 + Math.floor(rng() * (TICKS - 20));
+      if (Math.abs(second - first) < 3) second = Math.min(TICKS - 1, first + 6);
+      add(second, "power-start");
+      add(second + OUTAGE_CYCLES, "power-end");
     }
     return at;
   }
@@ -407,20 +402,21 @@
 
     const total = ok + fail;
     const availability = total ? ok / total : 0;
-    const sawPower = incidents.includes("power");
-    const survivedIncident = !sawPower && incidents.every((name) => {
-      if (name === "power") return false;
+    // A power outage always happens and Level 0 cannot prevent it. It costs one
+    // cycle, which still leaves room to stay at or above 90% if the kit holds.
+    const survivedIncident = incidents.every((name) => {
+      if (name === "power") return true;
       if (name === "scan") return !compromised;
       if (name === "disk") return restored;
       return !dnsBroken;
     });
     const failedIncident =
       incidents.find((name) => {
-        if (name === "power") return true;
         if (name === "scan") return compromised;
         if (name === "disk") return !restored;
-        return dnsBroken;
-      }) || incident;
+        if (name === "dns") return dnsBroken;
+        return false;
+      }) || (incidents.includes("power") ? "power" : incident);
     const passed =
       model.reaches &&
       model.backup &&
