@@ -221,15 +221,17 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The bright head leads and the tail fades behind it, so the flow direction reads at a glance. */
 .packet {
   position: absolute;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ok);
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(to right, rgba(61, 255, 154, 0), var(--ok) 70%);
+  transform-origin: 100% 50%;
   pointer-events: none;
 }
-.packet.fail { background: var(--bad); }
+.packet.fail { background: linear-gradient(to right, rgba(255, 93, 122, 0), var(--bad) 70%); }
 
 .palette, .inspector {
   background: var(--panel);

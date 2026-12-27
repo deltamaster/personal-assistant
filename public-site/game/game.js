@@ -651,6 +651,31 @@
     packetsEl.innerHTML = "";
   }
 
+  // Same curve as renderWires. Reversing a and b traces the same wire backwards.
+  function curvePoint(a, b, u) {
+    const mid = (a.x + b.x) / 2;
+    const v = 1 - u;
+    return {
+      x: v * v * v * a.x + 3 * v * v * u * mid + 3 * v * u * u * mid + u * u * u * b.x,
+      y: v * v * v * a.y + 3 * v * v * u * a.y + 3 * v * u * u * b.y + u * u * u * b.y,
+    };
+  }
+
+  function curveLength(a, b) {
+    let total = 0;
+    let prev = a;
+    for (let s = 1; s <= 16; s += 1) {
+      const next = curvePoint(a, b, s / 16);
+      total += Math.hypot(next.x - prev.x, next.y - prev.y);
+      prev = next;
+    }
+    return total;
+  }
+
+  // World px per second. Slow enough that a dot moves a few px per frame, well under the
+  // spacing between dots, so the eye never pairs it with the dot behind and reads it as reversed.
+  const PACKET_SPEED = 300;
+
   function animatePacket(path, kind) {
     if (!path || path.length < 2) return;
     const gen = packetGen;
@@ -662,24 +687,28 @@
       if (gen !== packetGen || !dot.isConnected) return;
       const points = path.map(nodeCenter);
       if (points.some((point) => !point)) {
-        requestAnimationFrame(frame);
-        return;
-      }
-      const tnorm = Math.min(1, (now - start) / 140);
-      const segs = points.length - 1;
-      const scaled = tnorm * segs;
-      const i = Math.min(segs - 1, Math.floor(scaled));
-      const local = scaled - i;
-      const a = points[i];
-      const b = points[i + 1];
-      if (!a || !b) {
         dot.remove();
         return;
       }
-      dot.style.left = a.x + (b.x - a.x) * local - 4 + "px";
-      dot.style.top = a.y + (b.y - a.y) * local - 4 + "px";
-      if (tnorm < 1) requestAnimationFrame(frame);
-      else dot.remove();
+      const lengths = points.slice(1).map((point, i) => curveLength(points[i], point));
+      let travelled = ((now - start) / 1000) * PACKET_SPEED;
+      let i = 0;
+      while (i < lengths.length && travelled > lengths[i]) {
+        travelled -= lengths[i];
+        i += 1;
+      }
+      if (i >= lengths.length) {
+        dot.remove();
+        return;
+      }
+      const u = lengths[i] ? travelled / lengths[i] : 1;
+      const head = curvePoint(points[i], points[i + 1], u);
+      const back = curvePoint(points[i], points[i + 1], Math.max(0, u - 0.02));
+      const angle = Math.atan2(head.y - back.y, head.x - back.x);
+      dot.style.left = head.x + "px";
+      dot.style.top = head.y + "px";
+      dot.style.transform = "translate(-100%, -50%) rotate(" + angle + "rad)";
+      requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
   }
@@ -727,7 +756,11 @@
       }
       const frame = sim.frames[index];
       lastFlags = frame.flags;
-      frame.packets.forEach((packet) => animatePacket(packet.path, packet.kind));
+      // One dot every few cycles keeps the stream readable at 32 ms per cycle.
+      if (index % 4 === 0 && frame.packets.length) {
+        const shown = frame.packets.find((packet) => packet.kind === "fail") || frame.packets[0];
+        animatePacket(shown.path, shown.kind);
+      }
       const item = sim.timeline.find((entry) => entry.tick === frame.tick);
       if (item) {
         const li = document.createElement("li");
