@@ -28,7 +28,7 @@
       "inspector.cut": "断开",
       "run.start": "运行",
       "run.reset": "重来",
-      "run.idle": "一次运行是 90 天。每种故障至少来一次，扫描和地址变化可能来好几次。",
+      "run.idle": "",
       "run.running": "模拟中…",
       "metrics.avail": "可用",
       "metrics.ok": "成功",
@@ -99,7 +99,7 @@
   };
 
   function t(key) {
-    return STRINGS.zh[key] || key;
+    return Object.prototype.hasOwnProperty.call(STRINGS.zh, key) ? STRINGS.zh[key] : key;
   }
 
   root.GameStrings = { STRINGS, t, lang: "zh" };
