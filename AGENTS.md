@@ -13,6 +13,7 @@
 | Human-oriented product overview | [README.md](./README.md) |
 | Public site hero layout | [public-site/LAYOUT.md](./public-site/LAYOUT.md) |
 | Public time-tool holiday sources and update dates | [docs/public-site-holidays.md](./docs/public-site-holidays.md) |
+| Level 0 game time scale, failure rates, and pass rule | [docs/level0-game-model.md](./docs/level0-game-model.md) |
 | Terraform stacks, CDN/DNS, OTS tables | [terraform/README.md](./terraform/README.md) |
 
 Do not duplicate content across these files. If something conflicts, **AGENTS.md wins**.

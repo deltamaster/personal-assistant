@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>架构演进 · Level 0 | Hansen Hu</title>
+    <meta
+      name="description"
+      content="从客厅里的一台旧电脑开始，看个人网站怎样暴露在公网上。Level 0 试玩，全部在浏览器本地运行。"
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://www.huhansen.cn/game/" />
+    <meta name="theme-color" content="#050508" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/game/game.css?v=19" />
+  </head>
+  <body>
+    <header class="top">
+      <nav class="nav">
+        <a href="/" data-i18n="nav.home">首页</a>
+        <a href="/game/" aria-current="page" data-i18n="nav.game">架构演进</a>
+      </nav>
+      <p class="save-note" id="save-note"></p>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="kicker" data-i18n="kicker">// LEVEL 0</p>
+        <h1 data-i18n="title">客厅里的个人网站</h1>
+        <p class="goal" data-i18n="goal">过关：外部能稳定访问，并且有一份可恢复的备份。</p>
+      </section>
+
+      <section class="board">
+        <section class="canvas-panel">
+          <div class="toolbar">
+            <button type="button" class="btn" id="palette-toggle" data-i18n="palette.open">组件库</button>
+            <button type="button" class="btn" id="connect-btn" data-i18n="canvas.connect">连线</button>
+            <button type="button" class="btn primary" id="run-btn" data-i18n="run.start">运行</button>
+            <button type="button" class="btn" id="reset-btn" data-i18n="run.reset">重来</button>
+          </div>
+          <div class="canvas" id="canvas" tabindex="0">
+            <div class="world" id="world">
+              <div class="zone zone-public" data-i18n="zone.public">公网</div>
+              <div class="zone zone-home" data-i18n="zone.home">家里</div>
+              <div class="pc-box" id="pc-box"></div>
+              <svg class="wires" id="wires"></svg>
+              <div class="packets" id="packets"></div>
+              <div class="nodes" id="nodes"></div>
+            </div>
+            <p class="banner" id="banner" hidden></p>
+            <div class="view-tools">
+              <button type="button" class="btn" id="zoom-in" aria-label="放大">+</button>
+              <button type="button" class="btn" id="zoom-out" aria-label="缩小">−</button>
+              <button type="button" class="btn" id="zoom-reset" data-i18n="canvas.fit">复位</button>
+            </div>
+          </div>
+          <div class="timeline" id="timeline" hidden>
+            <div class="timeline-head">
+              <span data-i18n="timeline.title">上次运行</span>
+              <span id="timeline-summary"></span>
+            </div>
+            <div class="timeline-track" id="timeline-track"></div>
+            <ul class="timeline-events" id="timeline-events"></ul>
+          </div>
+          <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。连过的两个组件再连一次就断开。右键打开菜单。</p>
+        </section>
+        <div class="ctx-menu" id="ctx-menu" hidden></div>
+
+        <aside class="palette" id="palette" hidden>
+          <div class="palette-head">
+            <h2 data-i18n="palette.title">组件</h2>
+            <button type="button" class="btn" id="palette-close" data-i18n="palette.close">收起</button>
+          </div>
+          <p class="hint" data-i18n="palette.hint">拖到画布任意位置。软件要放进旧电脑。放上后请自己连线。</p>
+          <ul id="palette-list" class="palette-list"></ul>
+        </aside>
+
+        <aside class="inspector" id="inspector" hidden>
+          <div id="inspector-body"></div>
+        </aside>
+      </section>
+
+      <section class="run-panel">
+        <p class="run-status" id="run-status" data-i18n="run.idle">一次运行是 90 天。每种故障至少来一次，扫描和地址变化可能来好几次。</p>
+        <div class="metrics" id="metrics" hidden>
+          <div><span data-i18n="metrics.avail">可用</span><strong id="metric-avail">—</strong></div>
+          <div><span data-i18n="metrics.ok">成功</span><strong id="metric-ok">—</strong></div>
+          <div><span data-i18n="metrics.fail">失败</span><strong id="metric-fail">—</strong></div>
+          <div><span data-i18n="metrics.security">安全</span><strong id="metric-sec">—</strong></div>
+        </div>
+        <article class="result" id="result" hidden></article>
+      </section>
+
+    </main>
+
+    <script src="/game/strings.js?v=19"></script>
+    <script src="/game/game-logic.js?v=19"></script>
+    <script src="/game/game.js?v=19"></script>
+  </body>
+</html>
