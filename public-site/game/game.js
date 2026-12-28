@@ -16,8 +16,8 @@
   const runBtn = document.getElementById("run-btn");
   const resetBtn = document.getElementById("reset-btn");
   const runStatus = document.getElementById("run-status");
+  const runHud = document.getElementById("run-hud");
   const resultEl = document.getElementById("result");
-  const metricsEl = document.getElementById("metrics");
 
   const ICONS = {
     visitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-4.5 7-4.5S17.5 16 19 19"/></svg>',
@@ -330,11 +330,21 @@
       ok += frame.ok;
       fail += frame.fail;
     });
-    const avail = ok + fail ? Math.round((ok / (ok + fail)) * 100) + "%" : "—";
+    showHud(runStatus.textContent || t("run.running"), ok, fail);
+    track.setAttribute("aria-label", t("timeline.title") + " " + shown + " / " + sim.frames.length);
     document.getElementById("timeline-summary").textContent =
       shown >= sim.frames.length
-        ? (sim.incidents || [sim.incident]).map((name) => t("incident." + name + ".name")).join("、") + " · " + avail
-        : avail;
+        ? (sim.incidents || [sim.incident]).map((name) => t("incident." + name + ".name")).join("、")
+        : "";
+  }
+
+  function showHud(status, ok, fail) {
+    runHud.hidden = false;
+    runStatus.textContent = status || "";
+    const total = ok + fail;
+    document.getElementById("metric-avail").textContent = total ? Math.round((ok / total) * 100) + "%" : "—";
+    document.getElementById("metric-ok").textContent = String(ok);
+    document.getElementById("metric-fail").textContent = String(fail);
   }
 
   function renderWires() {
@@ -359,7 +369,7 @@
         "wire" + (edge.kind === "link" || edge.kind === "depend" || edge.kind === "lookup" ? " link" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
       );
       const cut = () => {
-        if (panMoved) return;
+        if (panMoved || Date.now() < pinchQuietUntil) return;
         state = logic.disconnect(state, edge.from, edge.to);
         selectedWire = null;
         persist();
@@ -456,13 +466,16 @@
 
   // Touch drags end with pointercancel when the browser claims the gesture, so the
   // last pointermove position is what decides the drop.
-  function trackPointer(onMove, onEnd) {
+  function trackPointer(onMove, onEnd, source) {
     let last = null;
+    const id = source ? source.pointerId : null;
     const move = (ev) => {
+      if (id != null && ev.pointerId !== id) return;
       last = ev;
       onMove(ev);
     };
     const end = (ev) => {
+      if (id != null && ev.pointerId !== id) return;
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", end, true);
       window.removeEventListener("pointercancel", end, true);
@@ -498,7 +511,8 @@
         if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
           placeAt(id, canvasPoint(ev));
         }
-      }
+      },
+      event
     );
   }
 
@@ -511,6 +525,7 @@
   }
 
   function onNodeClick(event, id) {
+    if (Date.now() < pinchQuietUntil) return;
     // Pointer wiring already ran for this gesture. A click-only tap still has to start or finish the wire.
     if (connectFromPointer) {
       connectFromPointer = false;
@@ -520,7 +535,7 @@
   }
 
   function startNodePointer(event, id) {
-    if (running) return;
+    if (running || pinching()) return;
     if (event.button === 2) return;
     const kill = event.target.closest(".kill");
     if (kill) {
@@ -535,11 +550,14 @@
     if (port) {
       if (event.cancelable) event.preventDefault();
       connectFromPointer = true;
+      const selectedBefore = state.selectedId;
       beginConnect(id);
       const source = nodesEl.querySelector('[data-id="' + id + '"]');
       if (source) source.classList.add("is-wiring");
+      const gesture = gestureId;
       trackPointer(
         (ev) => {
+          if (gesture !== gestureId) return;
           const point = canvasPoint(ev);
           wirePreview = {
             from: id,
@@ -554,14 +572,16 @@
         (ev) => {
           wirePreview = null;
           nodesEl.querySelectorAll(".is-drop-target, .is-wiring").forEach((el) => el.classList.remove("is-drop-target", "is-wiring"));
-          const node = nodeAt(ev.clientX, ev.clientY);
+          if (gesture !== gestureId) state = { ...state, selectedId: selectedBefore };
+          const node = gesture === gestureId ? nodeAt(ev.clientX, ev.clientY) : null;
           if (node && connectFrom && node.dataset.id !== connectFrom) finishConnect(node.dataset.id);
           else {
             connectFrom = null;
             render();
           }
           window.setTimeout(() => { connectFromPointer = false; }, 0);
-        }
+        },
+        event
       );
       return;
     }
@@ -569,7 +589,10 @@
     const start = canvasPoint(event);
     const origin = { ...(state.positions[id] || logic.DEFAULT_POSITIONS[id]) };
     let moved = false;
+    const gesture = gestureId;
+    const before = state.positions;
     const move = (ev) => {
+      if (gesture !== gestureId) return;
       const now = canvasPoint(ev);
       const dx = now.x - start.x;
       const dy = now.y - start.y;
@@ -602,13 +625,18 @@
       renderWires();
     };
     trackPointer(move, () => {
+      if (gesture !== gestureId) {
+        if (moved) state = { ...state, positions: before };
+        render();
+        return;
+      }
       if (!moved || logic.FIXED.includes(id)) {
         state = { ...state, selectedId: id };
         if (!desktop()) palette.hidden = true;
       }
       persist();
       render();
-    });
+    }, event);
   }
 
   function beginConnect(id) {
@@ -645,6 +673,7 @@
   });
 
   canvas.addEventListener("click", (event) => {
+    if (Date.now() < pinchQuietUntil) return;
     if (event.target === canvas || event.target.classList.contains("zone") || event.target === pcBox) {
       state = { ...state, selectedId: null };
       render();
@@ -673,7 +702,7 @@
     lastFlags = {};
     persist();
     resultEl.hidden = true;
-    metricsEl.hidden = true;
+    runHud.hidden = true;
     clearPackets();
     renderTimeline(null);
     runStatus.textContent = t("run.idle");
@@ -765,14 +794,8 @@
   }
 
   function showResult(sim) {
-    metricsEl.hidden = false;
-    document.getElementById("metric-avail").textContent = Math.round(sim.availability * 100) + "%";
-    document.getElementById("metric-ok").textContent = String(sim.ok);
-    document.getElementById("metric-fail").textContent = String(sim.fail);
-    document.getElementById("metric-sec").textContent = String(sim.security);
     resultEl.hidden = false;
-    resultEl.innerHTML = "<p class='grade " + sim.grade + "'></p><h3></h3><p class='cause'></p><p class='impact'></p><p class='next'></p><p class='lesson'></p><p class='hint'></p>";
-    resultEl.querySelector(".grade").textContent = sim.grade === "pass" ? t("result.pass") : sim.grade === "barely" ? t("result.barely") : t("result.fail");
+    resultEl.innerHTML = "<h3></h3><p class='cause'></p><p class='impact'></p><p class='next'></p><p class='lesson'></p><p class='hint'></p>";
     resultEl.querySelector("h3").textContent = t("result.postmortem") + " · " + sim.postmortem.title;
     resultEl.querySelector(".cause").textContent = t("result.cause") + "：" + sim.postmortem.cause;
     resultEl.querySelector(".impact").textContent = t("result.impact") + "：" + sim.postmortem.impact;
@@ -787,8 +810,8 @@
     lastFlags = {};
     clearPackets();
     resultEl.hidden = true;
-    metricsEl.hidden = true;
-    runStatus.textContent = t("run.running");
+    runStatus.className = "run-status";
+    showHud(t("run.running"), 0, 0);
     state = { ...state, selectedId: null };
     inspector.hidden = true;
     const sim = logic.simulate(state, { seed: logic.newSeed() });
@@ -801,8 +824,9 @@
         lastFlags = sim.frames[sim.frames.length - 1].flags;
         render();
         showResult(sim);
+        runStatus.className = "run-status " + sim.grade;
+        runStatus.textContent = t("result." + sim.grade);
         renderTimeline(sim);
-        runStatus.textContent = sim.postmortem.title;
         noteCoachRun();
         return;
       }
@@ -841,14 +865,105 @@
     document.addEventListener(name, (event) => event.preventDefault());
   });
 
+  // Touch points on the canvas, followed on window so a re-rendered node cannot drop them.
+  const touches = new Map();
+  let pinch = null;
+  let gestureId = 0;
+  let pinchQuietUntil = 0;
+  let pinchFrame = 0;
+
+  function pinching() {
+    return pinch != null || touches.size > 1 || Date.now() < pinchQuietUntil;
+  }
+
+  function pinchSample() {
+    const [a, b] = [...touches.values()];
+    return {
+      dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      x: (a.x + b.x) / 2,
+      y: (a.y + b.y) / 2,
+    };
+  }
+
+  function beginPinch() {
+    gestureId += 1;
+    pinchQuietUntil = Infinity;
+    if (wirePreview) {
+      wirePreview = null;
+      connectFrom = null;
+      renderWires();
+    }
+    const sample = pinchSample();
+    const rect = canvas.getBoundingClientRect();
+    pinch = {
+      dist: sample.dist,
+      scale: view.scale,
+      left: rect.left,
+      top: rect.top,
+      wx: (sample.x - rect.left - view.x) / view.scale,
+      wy: (sample.y - rect.top - view.y) / view.scale,
+    };
+  }
+
+  function applyPinch() {
+    pinchFrame = 0;
+    if (!pinch || touches.size < 2) return;
+    const sample = pinchSample();
+    const next = Math.max(0.35, Math.min(2.4, pinch.scale * (sample.dist / pinch.dist)));
+    view.scale = next;
+    view.x = sample.x - pinch.left - pinch.wx * next;
+    view.y = sample.y - pinch.top - pinch.wy * next;
+    applyView();
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "touch") return;
+    if (event.isPrimary) {
+      touches.clear();
+      pinch = null;
+      pinchQuietUntil = 0;
+    }
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touches.size >= 2) beginPinch();
+  }, true);
+  window.addEventListener("pointermove", (event) => {
+    const point = touches.get(event.pointerId);
+    if (!point) return;
+    point.x = event.clientX;
+    point.y = event.clientY;
+    // Both fingers report separately; apply once per frame so the scale never sees half a move.
+    if (pinch && !pinchFrame) pinchFrame = window.requestAnimationFrame(applyPinch);
+  }, true);
+  function endTouch(event) {
+    if (!touches.has(event.pointerId)) return;
+    if (pinchFrame) {
+      window.cancelAnimationFrame(pinchFrame);
+      applyPinch();
+    }
+    touches.delete(event.pointerId);
+    if (touches.size >= 2) beginPinch();
+    else {
+      pinch = null;
+      if (pinchQuietUntil === Infinity && touches.size === 0) pinchQuietUntil = Date.now() + 350;
+    }
+  }
+  window.addEventListener("pointerup", endTouch, true);
+  window.addEventListener("pointercancel", endTouch, true);
+  canvas.addEventListener("touchmove", (event) => {
+    if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+  }, { passive: false });
+
   let panMoved = false;
   function startPan(event) {
+    if (pinching()) return;
     if (event.button && event.button !== 0) return;
     if (event.target.closest(".node, .banner, .view-tools, .kill, .port")) return;
     const origin = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y };
+    const gesture = gestureId;
     panMoved = false;
     trackPointer(
       (ev) => {
+        if (gesture !== gestureId) return;
         const dx = ev.clientX - origin.x;
         const dy = ev.clientY - origin.y;
         if (Math.abs(dx) + Math.abs(dy) > 3) panMoved = true;
@@ -858,13 +973,18 @@
         applyView();
       },
       () => {
+        if (gesture !== gestureId) {
+          panMoved = false;
+          return;
+        }
         if (!panMoved) {
           state = { ...state, selectedId: null };
           render();
           return;
         }
         window.setTimeout(() => { panMoved = false; }, 400);
-      }
+      },
+      event
     );
   }
 
@@ -874,24 +994,6 @@
     const factor = event.deltaY < 0 ? 1.08 : 0.92;
     zoomAt(event.clientX, event.clientY, view.scale * factor);
   }, { passive: false });
-
-  let pinch = null;
-  canvas.addEventListener("touchstart", (event) => {
-    if (event.touches.length === 2) {
-      const a = event.touches[0];
-      const b = event.touches[1];
-      pinch = { dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), scale: view.scale };
-    }
-  }, { passive: true });
-  canvas.addEventListener("touchmove", (event) => {
-    if (!pinch || event.touches.length !== 2) return;
-    event.preventDefault();
-    const a = event.touches[0];
-    const b = event.touches[1];
-    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    zoomAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, pinch.scale * (dist / pinch.dist));
-  }, { passive: false });
-  canvas.addEventListener("touchend", () => { pinch = null; });
 
   document.getElementById("zoom-in").addEventListener("click", () => {
     const rect = canvas.getBoundingClientRect();
@@ -903,9 +1005,14 @@
   });
   document.getElementById("zoom-reset").addEventListener("click", fitView);
 
+  let viewWidth = canvas.clientWidth;
   window.addEventListener("resize", () => {
     if (desktop()) palette.hidden = false;
-    fitView();
+    // Mobile browser chrome changes only the height; keep the player's zoom then.
+    if (desktop() || canvas.clientWidth !== viewWidth) {
+      viewWidth = canvas.clientWidth;
+      fitView();
+    }
     renderWires();
     renderPcBox();
   });

@@ -44,7 +44,6 @@ body { overflow-x: hidden; }
 .nav { display: flex; gap: 0.9rem; }
 a { color: var(--cyan); text-decoration: none; }
 .save-note, .hint, .goal, .run-status { color: var(--muted); }
-.run-status:empty { display: none; }
 
 main {
   padding: 0.75rem 0.9rem 2rem;
@@ -59,10 +58,36 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
   margin-bottom: 0.45rem;
 }
+.toolbar .btn { flex: none; white-space: nowrap; }
+.run-hud {
+  flex: 1;
+  min-width: 0;
+  margin-left: 0.2rem;
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.run-hud[hidden] { display: none; }
+.run-numbers {
+  margin: 0;
+  display: flex;
+  gap: 0.6rem;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.run-hud strong { color: var(--text); font-weight: 400; }
+.run-status { margin: 0; }
+.run-status.pass, .run-metric.ok, .run-metric.ok strong { color: var(--ok); }
+.run-status.barely { color: var(--yellow); }
+.run-status.fail, .run-metric.fail, .run-metric.fail strong { color: var(--bad); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .btn {
   appearance: none;
@@ -302,7 +327,6 @@ body {
   align-items: center;
 }
 
-.metrics[hidden],
 .result[hidden],
 .banner[hidden],
 .palette[hidden],
@@ -312,17 +336,7 @@ body {
   display: none !important;
 }
 
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.metrics div { border: 1px solid var(--border); padding: 0.35rem 0.45rem; }
-.metrics span { display: block; color: var(--muted); font-size: 0.72rem; }
 .result { margin-top: 0.5rem; }
-.result .grade.pass { color: var(--ok); }
-.result .grade.barely { color: var(--yellow); }
-.result .grade.fail { color: var(--bad); }
 .banner {
   position: absolute;
   left: 0.6rem;
@@ -351,7 +365,7 @@ body {
 .drag-ghost svg { width: 22px; height: 22px; }
 .timeline { margin-top: 0.55rem; }
 .timeline-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.75rem; }
-.timeline-track { display: flex; gap: 1px; margin-top: 0.3rem; height: 14px; }
+.timeline-track { display: flex; gap: 1px; height: 8px; min-width: 0; overflow: hidden; }
 .timeline-track i { flex: 1; min-width: 0; background: var(--ok); }
 .timeline-track i.down { background: var(--bad); }
 .timeline-track i.pending { background: rgba(0, 240, 255, 0.12); }
@@ -434,11 +448,11 @@ body {
   .banner { z-index: 7; }
   .canvas { height: min(68vh, 560px); }
   .hero .goal { font-size: 0.82rem; }
-  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .node .port { width: 32px; height: 32px; margin-top: -16px; right: -18px; }
   .canvas-hint { display: block; }
   /* 180 cells on a phone leave no room for gaps. */
   .timeline-track { gap: 0; }
+  .run-numbers { gap: 0.45rem; }
   main { display: flex; flex-direction: column; }
   .hero { order: 1; }
   .coach { order: 2; position: static; margin: 0.55rem 0 0; }
