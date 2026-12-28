@@ -34,6 +34,10 @@ A forced incident, used by tests, places that one event and nothing else.
 
 The visitor path must reach the website, the firewall must sit on that path, the backup must be wired, and availability must be at least 90%. Scans, DNS changes, and a disk failure can all be survived with the Level 0 kit. A power outage always happens and cannot be prevented in Level 0. It lasts one cycle, so a kit that handled the other faults can still stay at or above 90%. The pass write-up still says the house and the mains supply are single points.
 
+## Security
+
+There is no security score for now. A later one should deduct for the impact of security incidents that actually happened, rather than award points for installed protections.
+
 ## Wires
 
 A solid line is a request that actually crosses it, including visitor to domain and the DDNS client to the domain. A yellow dashed line is a logical link: domain resolution to the modem, backup to the website, DDNS client to the website. The old PC is a boundary. Wires land on the components inside it.

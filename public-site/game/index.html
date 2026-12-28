@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=23" />
+    <link rel="stylesheet" href="/game/game.css?v=24" />
   </head>
   <body>
     <header class="top">
@@ -46,12 +46,15 @@
             <button type="button" class="btn icon-btn" id="reset-btn" aria-label="重来" title="重来">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 5v5h5"/></svg>
             </button>
-            <p class="run-hud" id="run-hud" hidden>
-              <span class="run-status" id="run-status"></span>
-              <span><span data-i18n="metrics.avail">可用</span> <strong id="metric-avail">—</strong></span>
-              <span><span data-i18n="metrics.ok">成功</span> <strong id="metric-ok">0</strong></span>
-              <span><span data-i18n="metrics.fail">失败</span> <strong id="metric-fail">0</strong></span>
-            </p>
+            <div class="run-hud" id="run-hud" hidden>
+              <p class="run-numbers">
+                <span class="run-status" id="run-status"></span>
+                <span class="run-metric" title="可用性"><span data-i18n="metrics.avail">可用</span> <strong id="metric-avail">—</strong></span>
+                <span class="run-metric ok" title="成功请求"><span class="sr-only" data-i18n="metrics.ok">成功</span><span aria-hidden="true">✓</span><strong id="metric-ok">0</strong></span>
+                <span class="run-metric fail" title="失败请求"><span class="sr-only" data-i18n="metrics.fail">失败</span><span aria-hidden="true">✗</span><strong id="metric-fail">0</strong></span>
+              </p>
+              <div class="timeline-track" id="timeline-track" role="img" aria-label="运行状态"></div>
+            </div>
           </div>
           <div class="canvas" id="canvas" tabindex="0">
             <div class="world" id="world">
@@ -71,10 +74,9 @@
           </div>
           <div class="timeline" id="timeline" hidden>
             <div class="timeline-head">
-              <span data-i18n="timeline.title">上次运行</span>
+              <span data-i18n="timeline.event">事件</span>
               <span id="timeline-summary"></span>
             </div>
-            <div class="timeline-track" id="timeline-track"></div>
             <ul class="timeline-events" id="timeline-events"></ul>
           </div>
           <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。拖动画布可移动。从组件边上的黄点拖到另一个组件即可连线。再连一次就断开。右键打开菜单。</p>
@@ -117,8 +119,8 @@
       </div>
     </div>
 
-    <script src="/game/strings.js?v=23"></script>
-    <script src="/game/game-logic.js?v=23"></script>
-    <script src="/game/game.js?v=23"></script>
+    <script src="/game/strings.js?v=24"></script>
+    <script src="/game/game-logic.js?v=24"></script>
+    <script src="/game/game.js?v=24"></script>
   </body>
 </html>
