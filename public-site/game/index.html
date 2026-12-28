@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=21" />
+    <link rel="stylesheet" href="/game/game.css?v=22" />
   </head>
   <body>
     <header class="top">
@@ -89,6 +89,12 @@
         </aside>
       </section>
 
+      <aside class="coach" id="coach" hidden>
+        <p class="coach-step" id="coach-step"></p>
+        <p id="coach-text"></p>
+        <button type="button" class="btn" id="coach-skip" data-i18n="coach.skip">跳过</button>
+      </aside>
+
       <section class="run-panel">
         <p class="run-status" id="run-status" data-i18n="run.idle"></p>
         <div class="metrics" id="metrics" hidden>
@@ -112,8 +118,8 @@
       </div>
     </div>
 
-    <script src="/game/strings.js?v=21"></script>
-    <script src="/game/game-logic.js?v=21"></script>
-    <script src="/game/game.js?v=21"></script>
+    <script src="/game/strings.js?v=22"></script>
+    <script src="/game/game-logic.js?v=22"></script>
+    <script src="/game/game.js?v=22"></script>
   </body>
 </html>

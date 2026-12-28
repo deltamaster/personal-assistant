@@ -348,8 +348,12 @@
       const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
       hit.setAttribute("d", d);
       hit.setAttribute("class", "wire-hit");
+      hit.dataset.from = edge.from;
+      hit.dataset.to = edge.to;
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", d);
+      path.dataset.from = edge.from;
+      path.dataset.to = edge.to;
       path.setAttribute(
         "class",
         "wire" + (edge.kind === "link" || edge.kind === "depend" || edge.kind === "lookup" ? " link" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
@@ -432,7 +436,10 @@
     renderPalette();
     renderNodes();
     renderInspector();
-    window.requestAnimationFrame(renderWires);
+    window.requestAnimationFrame(() => {
+      renderWires();
+      syncCoach();
+    });
   }
 
   function placeAt(id, pos) {
@@ -672,6 +679,7 @@
     runStatus.textContent = t("run.idle");
     showBanner("", false);
     closeResetConfirm();
+    restartCoach();
     render();
   }
 
@@ -786,6 +794,7 @@
     const sim = logic.simulate(state, { seed: logic.newSeed() });
     let index = 0;
     renderTimeline(sim, 0);
+    syncCoach();
     function step() {
       if (index >= sim.frames.length) {
         running = false;
@@ -794,6 +803,7 @@
         showResult(sim);
         renderTimeline(sim);
         runStatus.textContent = sim.postmortem.title;
+        noteCoachRun();
         return;
       }
       const frame = sim.frames[index];
@@ -899,6 +909,127 @@
     renderWires();
     renderPcBox();
   });
+  const COACH_KEY = logic.SAVE_KEY + ".coach";
+  const coachEl = document.getElementById("coach");
+  let coach = loadCoach();
+
+  function progressIsZero() {
+    if (state.placed.length) return false;
+    const def = logic.defaultConnections();
+    if (state.connections.length !== def.length) return false;
+    return def.every((edge) => state.connections.some((item) => item.from === edge.from && item.to === edge.to));
+  }
+
+  function loadCoach() {
+    try {
+      const raw = storage && storage.getItem(COACH_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (err) {
+      /* ignore broken tutorial state */
+    }
+    return { active: false, skipped: false, runs: 0 };
+  }
+
+  function saveCoach() {
+    try {
+      if (storage) storage.setItem(COACH_KEY, JSON.stringify(coach));
+    } catch (err) {
+      /* tutorial state is optional */
+    }
+  }
+
+  function restartCoach() {
+    coach = { active: true, skipped: false, runs: 0 };
+    saveCoach();
+  }
+
+  function linkedPair(a, b) {
+    return state.connections.some((edge) => (edge.from === a && edge.to === b) || (edge.from === b && edge.to === a));
+  }
+
+  function coachStep() {
+    if (!coach.active || coach.skipped) return null;
+    if (coach.runs < 1) return running ? "wait" : "run1";
+    if (!state.placed.includes("firewall")) return "firewall";
+    if (linkedPair("ont", "web")) return "cut";
+    if (!linkedPair("ont", "firewall")) return "wireOnt";
+    if (!linkedPair("firewall", "web")) return "wireWeb";
+    if (coach.runs < 2) return running ? "wait" : "run2";
+    return "done";
+  }
+
+  function noteCoachRun() {
+    if (!coach.active || coach.skipped) return;
+    if (coach.runs < 1) coach.runs = 1;
+    else if (!linkedPair("ont", "web") && linkedPair("ont", "firewall") && linkedPair("firewall", "web")) coach.runs = 2;
+    saveCoach();
+    syncCoach();
+  }
+
+  let coachFramed = "";
+
+  function frameCoach(step) {
+    if (desktop() || coachFramed === step) return;
+    coachFramed = step;
+    const pair = step === "cut" ? ["ont", "web"] : step === "wireOnt" ? ["ont", "firewall"] : step === "wireWeb" ? ["firewall", "web"] : null;
+    if (!pair) return;
+    const centers = pair.map(nodeCenter);
+    if (centers.some((center) => !center)) {
+      coachFramed = "";
+      return;
+    }
+    const minX = Math.min(centers[0].x, centers[1].x) - 36;
+    const maxX = Math.max(centers[0].x, centers[1].x) + 52;
+    const cw = canvas.clientWidth;
+    const span = Math.max(1, maxX - minX);
+    if (span * view.scale > cw - 16) view.scale = Math.max(0.52, (cw - 16) / span);
+    view.x = (cw - span * view.scale) / 2 - minX * view.scale;
+    applyView();
+  }
+
+  function syncCoach() {
+    if (!coach.active && !coach.skipped && progressIsZero()) {
+      coach.active = true;
+      saveCoach();
+    }
+    const step = coachStep();
+    document.querySelectorAll(".is-coach").forEach((el) => el.classList.remove("is-coach"));
+    if (!step || step === "done") {
+      if (step === "done") {
+        coach.active = false;
+        saveCoach();
+      }
+      coachFramed = "";
+      coachEl.hidden = true;
+      return;
+    }
+    coachEl.hidden = false;
+    const order = { run1: 1, wait: coach.runs < 1 ? 1 : 5, firewall: 2, cut: 3, wireOnt: 4, wireWeb: 4, run2: 5 };
+    document.getElementById("coach-step").textContent = (order[step] || 1) + " / 5";
+    let text = t("coach." + step);
+    if (step === "firewall" && !desktop()) text = t("coach.firewall");
+    else if (step === "firewall") text = t("coach.firewallDesktop");
+    document.getElementById("coach-text").textContent = text;
+    const mark = (el) => { if (el) el.classList.add("is-coach"); };
+    if (step === "run1" || step === "run2") mark(runBtn);
+    if (step === "firewall") {
+      if (!desktop() && palette.hidden) mark(document.getElementById("palette-toggle"));
+      else mark(paletteList.querySelector('[data-id="firewall"]'));
+    }
+    if (step === "cut") mark(wiresEl.querySelector('.wire[data-from="ont"][data-to="web"], .wire[data-from="web"][data-to="ont"]'));
+    if (step === "wireOnt") mark(document.querySelector('[data-port="ont"]'));
+    if (step === "wireWeb") mark(document.querySelector('[data-port="firewall"]'));
+    frameCoach(step);
+  }
+
+  document.getElementById("coach-skip").addEventListener("click", () => {
+    coach.skipped = true;
+    coach.active = false;
+    saveCoach();
+    syncCoach();
+  });
+
   render();
   fitView();
+  syncCoach();
 })();
