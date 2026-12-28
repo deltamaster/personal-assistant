@@ -40,4 +40,10 @@ There is no security score for now. A later one should deduct for the impact of 
 
 ## Wires
 
-A solid line is a request that actually crosses it, including visitor to domain and the DDNS client to the domain. A yellow dashed line is a logical link: domain resolution to the modem, backup to the website, DDNS client to the website. The old PC is a boundary. Wires land on the components inside it.
+A solid line is a request that actually crosses it, including visitor to domain and the DDNS client to the domain. Every wire carries an arrow from its start to its end. A request follows the arrow, so a wire drawn the other way does not carry it. A yellow dashed line is a logical link: domain resolution to the modem, backup to the website, DDNS client to the website. A logical link is an association and may be drawn either way. The old PC is a boundary. Wires land on the components inside it.
+
+Only a direction with a meaning can be connected. A solid wire is a request. The visitor asks the domain or reaches the modem. The modem sends the request into the PC. The firewall and HTTPS pass it toward the website, and they may point at each other because the request can pass through them in either order. The DDNS client sends its update to the domain. The website is where the request ends, so it does not start a request wire. Nothing may point back at the visitor, and no request wire from inside the home may point back at the modem. A website wire back to the modem carries nothing.
+
+A logical link may be drawn either way. Loading a save drops any wire whose direction is no longer allowed.
+
+Connecting A to B while that direction already exists removes only A to B. Connecting B to A adds the opposite wire when that direction is allowed, and leaves A to B in place.

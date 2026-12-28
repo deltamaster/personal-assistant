@@ -135,7 +135,7 @@
     const present = presentIds(state.placed);
     if (from === to) return t("why.same");
     if (!present.includes(from) || !present.includes(to)) return t("why.missing");
-    // An existing link is toggled off by tryConnect before this check matters.
+    // The same direction toggled off is handled by tryConnect. The opposite direction is a new wire.
     const pair = [from, to];
     const has = (id) => pair.includes(id);
 
@@ -148,11 +148,16 @@
       return t("why.visitorLan");
     }
     if (has("backup") && !has("web")) return t("why.backupNotOrigin");
-    if (has("ont") && (has("firewall") || has("https"))) return null;
     if (has("https") && (has("ddns") || has("visitor"))) return t("why.httpsOnDns");
     if (has("firewall") && (has("ddns") || has("visitor"))) return t("why.firewallDns");
     if (has("ddnsClient") && !(has("ddns") || has("web"))) return t("why.ddnsClient");
-    if (from === "web" && (has("visitor") || has("ddns"))) return t("why.reverse");
+    if (to === "visitor") return t("why.reverse");
+
+    // Requests enter the home through the modem. A request wire back out to it carries nothing.
+    // The domain link is an association and may still point either way.
+    if (to === "ont" && from !== "visitor" && from !== "ddns") return t("why.outward");
+    if (from === "web" && (to === "firewall" || to === "https")) return t("why.webSource");
+    if (from === "ddns" && to === "ddnsClient") return t("why.ddnsUpdate");
 
     const trafficPairs = [
       ["visitor", "ddns"],
@@ -165,7 +170,6 @@
       ["https", "web"],
       ["https", "firewall"],
       ["ddnsClient", "ddns"],
-      ["ddns", "ddnsClient"],
     ];
     // Yellow dashes: a logical association, not a request crossing the wire.
     const linkPairs = [
@@ -173,6 +177,7 @@
       ["web", "backup"],
       ["web", "ddnsClient"],
     ];
+    // A request has one direction. A logical link is an association and may be drawn either way.
     const directed = trafficPairs.some((item) => item[0] === from && item[1] === to);
     const undirected = linkPairs.some(
       (item) => (item[0] === from && item[1] === to) || (item[0] === to && item[1] === from)
@@ -191,7 +196,7 @@
   }
 
   function tryConnect(state, from, to, t) {
-    if (from !== to && (hasEdge(state.connections, from, to) || hasEdge(state.connections, to, from))) {
+    if (from !== to && hasEdge(state.connections, from, to)) {
       return { ok: true, removed: true, reason: null, state: disconnect(state, from, to) };
     }
     const reason = whyIllegal(state, from, to, t);
@@ -209,9 +214,7 @@
   function disconnect(state, from, to) {
     return {
       ...state,
-      connections: state.connections.filter(
-        (edge) => !(edge.from === from && edge.to === to) && !(edge.from === to && edge.to === from)
-      ),
+      connections: state.connections.filter((edge) => !(edge.from === from && edge.to === to)),
     };
   }
 
@@ -582,6 +585,9 @@
       }
     }
     connections = rewritePcWires(connections);
+    // A saved wire whose direction has no meaning is dropped on load.
+    const identity = (key) => key;
+    connections = connections.filter((edge) => !whyIllegal({ placed, connections }, edge.from, edge.to, identity));
     const positions = { ...DEFAULT_POSITIONS, ...(raw.positions || {}), ont: { ...DEFAULT_POSITIONS.ont } };
     delete positions.publicIp;
     return {
