@@ -70,8 +70,8 @@ test("blocked scan without backup does not claim a breach", () => {
   state = logic.tryConnect(state, "firewall", "web", t).state;
   const result = logic.simulate(state, { incident: "scan", seed: 5 });
   assert.notEqual(result.grade, "pass");
-  assert.doesNotMatch(result.postmortem.title, /打穿/);
-  assert.match(result.postmortem.next, /备份/);
+  assert.doesNotMatch(result.postmortem.phenomenon, /改掉/);
+  assert.doesNotMatch(result.postmortem.phenomenon + result.postmortem.cause, /备份|防火墙|下一步|这一课/);
 });
 
 test("power outage cannot be cleared in Level 0", () => {
@@ -80,8 +80,11 @@ test("power outage cannot be cleared in Level 0", () => {
   assert.equal(result.frames.filter((frame) => frame.flags.powerDown).length, 1);
   assert.ok(result.availability < 1);
   assert.equal(result.grade, "pass");
-  assert.match(result.postmortem.impact, /单点/);
-  assert.match(result.postmortem.next, /上云|停电/);
+  assert.match(result.postmortem.phenomenon, /亮/);
+  assert.match(result.postmortem.cause, /停电/);
+  assert.equal(result.postmortem.next, undefined);
+  assert.equal(result.postmortem.lesson, undefined);
+  assert.doesNotMatch(result.postmortem.phenomenon + result.postmortem.cause, /上云|下一步|这一课/);
 });
 
 test("random incident uses the provided seed", () => {
