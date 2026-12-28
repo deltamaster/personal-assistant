@@ -16,8 +16,8 @@
   const runBtn = document.getElementById("run-btn");
   const resetBtn = document.getElementById("reset-btn");
   const runStatus = document.getElementById("run-status");
+  const runHud = document.getElementById("run-hud");
   const resultEl = document.getElementById("result");
-  const metricsEl = document.getElementById("metrics");
 
   const ICONS = {
     visitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-4.5 7-4.5S17.5 16 19 19"/></svg>',
@@ -330,11 +330,20 @@
       ok += frame.ok;
       fail += frame.fail;
     });
-    const avail = ok + fail ? Math.round((ok / (ok + fail)) * 100) + "%" : "—";
+    showHud(runStatus.textContent || t("run.running"), ok, fail);
     document.getElementById("timeline-summary").textContent =
       shown >= sim.frames.length
-        ? (sim.incidents || [sim.incident]).map((name) => t("incident." + name + ".name")).join("、") + " · " + avail
-        : avail;
+        ? (sim.incidents || [sim.incident]).map((name) => t("incident." + name + ".name")).join("、")
+        : "";
+  }
+
+  function showHud(status, ok, fail) {
+    runHud.hidden = false;
+    runStatus.textContent = status || "";
+    const total = ok + fail;
+    document.getElementById("metric-avail").textContent = total ? Math.round((ok / total) * 100) + "%" : "—";
+    document.getElementById("metric-ok").textContent = String(ok);
+    document.getElementById("metric-fail").textContent = String(fail);
   }
 
   function renderWires() {
@@ -673,7 +682,7 @@
     lastFlags = {};
     persist();
     resultEl.hidden = true;
-    metricsEl.hidden = true;
+    runHud.hidden = true;
     clearPackets();
     renderTimeline(null);
     runStatus.textContent = t("run.idle");
@@ -765,11 +774,6 @@
   }
 
   function showResult(sim) {
-    metricsEl.hidden = false;
-    document.getElementById("metric-avail").textContent = Math.round(sim.availability * 100) + "%";
-    document.getElementById("metric-ok").textContent = String(sim.ok);
-    document.getElementById("metric-fail").textContent = String(sim.fail);
-    document.getElementById("metric-sec").textContent = String(sim.security);
     resultEl.hidden = false;
     resultEl.innerHTML = "<p class='grade " + sim.grade + "'></p><h3></h3><p class='cause'></p><p class='impact'></p><p class='next'></p><p class='lesson'></p><p class='hint'></p>";
     resultEl.querySelector(".grade").textContent = sim.grade === "pass" ? t("result.pass") : sim.grade === "barely" ? t("result.barely") : t("result.fail");
@@ -787,8 +791,7 @@
     lastFlags = {};
     clearPackets();
     resultEl.hidden = true;
-    metricsEl.hidden = true;
-    runStatus.textContent = t("run.running");
+    showHud(t("run.running"), 0, 0);
     state = { ...state, selectedId: null };
     inspector.hidden = true;
     const sim = logic.simulate(state, { seed: logic.newSeed() });
@@ -801,8 +804,8 @@
         lastFlags = sim.frames[sim.frames.length - 1].flags;
         render();
         showResult(sim);
+        runStatus.textContent = sim.grade === "pass" ? t("result.pass") : sim.grade === "barely" ? t("result.barely") : t("result.fail");
         renderTimeline(sim);
-        runStatus.textContent = sim.postmortem.title;
         noteCoachRun();
         return;
       }
@@ -842,13 +845,18 @@
   });
 
   let panMoved = false;
+  let stopPan = null;
   function startPan(event) {
+    if (pinch || touchCount > 1) return;
     if (event.button && event.button !== 0) return;
     if (event.target.closest(".node, .banner, .view-tools, .kill, .port")) return;
     const origin = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y };
     panMoved = false;
+    let stopped = false;
+    stopPan = () => { stopped = true; };
     trackPointer(
       (ev) => {
+        if (stopped || pinch) return;
         const dx = ev.clientX - origin.x;
         const dy = ev.clientY - origin.y;
         if (Math.abs(dx) + Math.abs(dy) > 3) panMoved = true;
@@ -858,6 +866,8 @@
         applyView();
       },
       () => {
+        stopPan = null;
+        if (stopped || pinch) return;
         if (!panMoved) {
           state = { ...state, selectedId: null };
           render();
@@ -876,22 +886,64 @@
   }, { passive: false });
 
   let pinch = null;
-  canvas.addEventListener("touchstart", (event) => {
-    if (event.touches.length === 2) {
-      const a = event.touches[0];
-      const b = event.touches[1];
-      pinch = { dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), scale: view.scale };
-    }
-  }, { passive: true });
-  canvas.addEventListener("touchmove", (event) => {
-    if (!pinch || event.touches.length !== 2) return;
-    event.preventDefault();
+  let touchCount = 0;
+
+  function pinchSample(event) {
     const a = event.touches[0];
     const b = event.touches[1];
-    const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    zoomAt((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, pinch.scale * (dist / pinch.dist));
+    return {
+      dist: Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)),
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+    };
+  }
+
+  function beginPinch(event) {
+    if (stopPan) stopPan();
+    const sample = pinchSample(event);
+    const rect = canvas.getBoundingClientRect();
+    pinch = {
+      dist: sample.dist,
+      scale: view.scale,
+      x: sample.x,
+      y: sample.y,
+      vx: view.x,
+      vy: view.y,
+      left: rect.left,
+      top: rect.top,
+    };
+  }
+
+  canvas.addEventListener("touchstart", (event) => {
+    touchCount = event.touches.length;
+    if (event.touches.length < 2) return;
+    event.preventDefault();
+    beginPinch(event);
   }, { passive: false });
-  canvas.addEventListener("touchend", () => { pinch = null; });
+  canvas.addEventListener("touchmove", (event) => {
+    touchCount = event.touches.length;
+    if (!pinch || event.touches.length < 2) return;
+    event.preventDefault();
+    const sample = pinchSample(event);
+    const next = Math.max(0.35, Math.min(2.4, pinch.scale * (sample.dist / pinch.dist)));
+    // Anchor on the view captured when the pinch began. Re-reading the live view
+    // lets a one-finger pan fight the zoom and makes the scale jump.
+    const px = pinch.x - pinch.left;
+    const py = pinch.y - pinch.top;
+    const wx = (px - pinch.vx) / pinch.scale;
+    const wy = (py - pinch.vy) / pinch.scale;
+    view.scale = next;
+    view.x = px - wx * next + (sample.x - pinch.x);
+    view.y = py - wy * next + (sample.y - pinch.y);
+    applyView();
+  }, { passive: false });
+  function endTouch(event) {
+    touchCount = event.touches.length;
+    if (event.touches.length >= 2) beginPinch(event);
+    else pinch = null;
+  }
+  canvas.addEventListener("touchend", endTouch);
+  canvas.addEventListener("touchcancel", endTouch);
 
   document.getElementById("zoom-in").addEventListener("click", () => {
     const rect = canvas.getBoundingClientRect();

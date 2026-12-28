@@ -442,17 +442,7 @@
       frames,
       timeline,
       postmortem: buildPostmortem({ incident: failedIncident, model, availability, compromised, restored, dnsBroken, grade }),
-      security: securityScore(model, compromised),
     };
-  }
-
-  function securityScore(model, compromised) {
-    let score = 28;
-    if (model.firewalled) score += 32;
-    if (model.httpsOn) score += 22;
-    if (model.backup) score += 10;
-    if (compromised) score = Math.min(score, 24);
-    return Math.max(0, Math.min(100, score));
   }
 
   function buildPostmortem(ctx) {

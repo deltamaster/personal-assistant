@@ -44,7 +44,6 @@ body { overflow-x: hidden; }
 .nav { display: flex; gap: 0.9rem; }
 a { color: var(--cyan); text-decoration: none; }
 .save-note, .hint, .goal, .run-status { color: var(--muted); }
-.run-status:empty { display: none; }
 
 main {
   padding: 0.75rem 0.9rem 2rem;
@@ -60,9 +59,23 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 .toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
   margin-bottom: 0.45rem;
 }
+.run-hud {
+  margin: 0 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.1rem 0.55rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+.run-hud[hidden] { display: none; }
+.run-hud strong { color: var(--text); font-weight: 400; }
+.run-status { margin: 0; }
 
 .btn {
   appearance: none;
@@ -302,7 +315,6 @@ body {
   align-items: center;
 }
 
-.metrics[hidden],
 .result[hidden],
 .banner[hidden],
 .palette[hidden],
@@ -312,13 +324,6 @@ body {
   display: none !important;
 }
 
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.metrics div { border: 1px solid var(--border); padding: 0.35rem 0.45rem; }
-.metrics span { display: block; color: var(--muted); font-size: 0.72rem; }
 .result { margin-top: 0.5rem; }
 .result .grade.pass { color: var(--ok); }
 .result .grade.barely { color: var(--yellow); }
@@ -434,7 +439,6 @@ body {
   .banner { z-index: 7; }
   .canvas { height: min(68vh, 560px); }
   .hero .goal { font-size: 0.82rem; }
-  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .node .port { width: 32px; height: 32px; margin-top: -16px; right: -18px; }
   .canvas-hint { display: block; }
   /* 180 cells on a phone leave no room for gaps. */

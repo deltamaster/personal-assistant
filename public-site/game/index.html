@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=22" />
+    <link rel="stylesheet" href="/game/game.css?v=23" />
   </head>
   <body>
     <header class="top">
@@ -46,6 +46,12 @@
             <button type="button" class="btn icon-btn" id="reset-btn" aria-label="重来" title="重来">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 5v5h5"/></svg>
             </button>
+            <p class="run-hud" id="run-hud" hidden>
+              <span class="run-status" id="run-status"></span>
+              <span><span data-i18n="metrics.avail">可用</span> <strong id="metric-avail">—</strong></span>
+              <span><span data-i18n="metrics.ok">成功</span> <strong id="metric-ok">0</strong></span>
+              <span><span data-i18n="metrics.fail">失败</span> <strong id="metric-fail">0</strong></span>
+            </p>
           </div>
           <div class="canvas" id="canvas" tabindex="0">
             <div class="world" id="world">
@@ -96,13 +102,6 @@
       </aside>
 
       <section class="run-panel">
-        <p class="run-status" id="run-status" data-i18n="run.idle"></p>
-        <div class="metrics" id="metrics" hidden>
-          <div><span data-i18n="metrics.avail">可用</span><strong id="metric-avail">—</strong></div>
-          <div><span data-i18n="metrics.ok">成功</span><strong id="metric-ok">—</strong></div>
-          <div><span data-i18n="metrics.fail">失败</span><strong id="metric-fail">—</strong></div>
-          <div><span data-i18n="metrics.security">安全</span><strong id="metric-sec">—</strong></div>
-        </div>
         <article class="result" id="result" hidden></article>
       </section>
 
@@ -118,8 +117,8 @@
       </div>
     </div>
 
-    <script src="/game/strings.js?v=22"></script>
-    <script src="/game/game-logic.js?v=22"></script>
-    <script src="/game/game.js?v=22"></script>
+    <script src="/game/strings.js?v=23"></script>
+    <script src="/game/game-logic.js?v=23"></script>
+    <script src="/game/game.js?v=23"></script>
   </body>
 </html>
