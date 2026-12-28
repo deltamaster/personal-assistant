@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=27" />
+    <link rel="stylesheet" href="/game/game.css?v=29" />
   </head>
   <body>
     <header class="top">
@@ -46,6 +46,7 @@
             <button type="button" class="btn icon-btn" id="reset-btn" aria-label="重来" title="重来">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 5v5h5"/></svg>
             </button>
+            <button type="button" class="btn" id="review-again" hidden data-i18n="result.again">复盘</button>
             <div class="run-hud" id="run-hud" hidden>
               <p class="run-numbers">
                 <span class="run-status" id="run-status"></span>
@@ -66,6 +67,14 @@
               <div class="nodes" id="nodes"></div>
             </div>
             <p class="banner" id="banner" hidden></p>
+            <div class="review" id="result" hidden>
+              <div class="review-card" role="dialog" aria-modal="true" aria-labelledby="review-grade">
+                <p class="review-grade" id="review-grade"></p>
+                <p class="review-phenomenon" id="review-phenomenon"></p>
+                <p class="review-cause" id="review-cause"></p>
+                <button type="button" class="btn" id="review-close" data-i18n="result.close">关闭</button>
+              </div>
+            </div>
             <div class="view-tools">
               <button type="button" class="btn" id="zoom-in" aria-label="放大">+</button>
               <button type="button" class="btn" id="zoom-out" aria-label="缩小">−</button>
@@ -103,10 +112,6 @@
         <button type="button" class="btn" id="coach-skip" data-i18n="coach.skip">跳过</button>
       </aside>
 
-      <section class="run-panel">
-        <article class="result" id="result" hidden></article>
-      </section>
-
     </main>
 
     <div class="confirm" id="reset-confirm" hidden>
@@ -119,8 +124,8 @@
       </div>
     </div>
 
-    <script src="/game/strings.js?v=27"></script>
-    <script src="/game/game-logic.js?v=27"></script>
-    <script src="/game/game.js?v=27"></script>
+    <script src="/game/strings.js?v=29"></script>
+    <script src="/game/game-logic.js?v=29"></script>
+    <script src="/game/game.js?v=29"></script>
   </body>
 </html>

@@ -449,76 +449,60 @@
   }
 
   function buildPostmortem(ctx) {
-    const { incident, model, availability, compromised, restored, dnsBroken, grade } = ctx;
-    const pct = Math.round(availability * 100) + "%";
-    const gap = !model.firewalled
-      ? "防火墙还没接在光猫到网站的通路上。"
-      : !model.backup
-        ? "备份还没放上，或没接到网站。"
-        : "可用性还没到 90%。";
+    const { incident, model, compromised, restored, dnsBroken, grade } = ctx;
+    // Two lines only: what the player saw, then why. The next move stays unsaid.
     if (grade === "pass") {
       return {
-        title: "这次抽到的故障被挡住了",
-        cause: "访客路径完整，主机防火墙接在流量上，备份也接上了。",
-        impact: "可用性 " + pct + "。房子、电和这一台电脑仍是单点。",
-        next: "家里停电时这套架构仍会停。下一关才考虑把网站搬离客厅，这次试玩还不包含上云。",
-        lesson: "能跑只说明此刻是通的。备份和暴露面要在事故前就接进图里。",
+        phenomenon: "九十天过去了，博客还亮着。中间灭过一阵，后来又亮了回来。",
+        cause: "路上的故障被接住了。停电的时候，光猫和旧电脑一起停了。",
       };
     }
     if (!model.reaches) {
       return {
-        title: "访客到不了网站服务",
-        cause: "当前连线没有形成「访客 → 域名 → 光猫 → 网站服务」的通路。",
-        impact: "可用性 " + pct + "。组件放上画布还不够，线要自己接。",
-        next: "把缺的那一跳接上。DNS 不能直接连电脑里的网站服务。",
-        lesson: "对外服务先要有一条说得清的入口路径。",
+        phenomenon: "访客点开链接，页面是空的。",
+        cause: "从外面进来的路，没有接到客厅里的网站上。",
       };
     }
     if (incident === "scan" && !compromised) {
       return {
-        title: "扫描被防火墙挡住了，但还没过关",
-        cause: "光猫映射进来的探测被电脑上的防火墙丢掉了。",
-        impact: "可用性 " + pct + "。",
-        next: gap,
-        lesson: "挡住这一次不等于准备好了。下一次抽到的可能是坏盘。",
+        phenomenon: "门口来了一阵扫描，网站还开着。",
+        cause: "这些探测进了电脑，又被丢掉了。",
       };
     }
     if (incident === "scan") {
       return {
-        title: "扫描打穿了客厅网站",
+        phenomenon: "扫描过后，博客被改掉了。后面再来的访问，全都失败了。",
         cause: model.firewalled
-          ? "仍有绕过防火墙的连线。"
-          : "光猫端口映射把服务暴露在公网 IP 上，电脑里没有接上防火墙。",
-        impact: "网站服务被改写后，后续请求失败。可用性 " + pct + "。",
-        next: "把防火墙放进旧电脑，并让光猫过来的流量经过它。HTTPS 不代替防火墙。",
-        lesson: "能打开不等于能对外。暴露面本身就是代价。",
+          ? "扫描没有走那条被挡住的路，还是进到了网站。"
+          : "网站的端口开在公网上，这些探测直接进了客厅的电脑。",
       };
     }
     if (incident === "disk") {
-      return {
-        title: restored ? "硬盘坏过，但备份救回来了" : "硬盘坏了，博客一起没了",
-        cause: restored ? "单盘故障发生了。备份已接线，文件被拷回。" : "静态文件只在这一块盘上，备份没放上或没接到电脑。",
-        impact: "可用性 " + pct + "。",
-        next: restored ? gap : "放入备份并接到网站服务。",
-        lesson: "备份的意义是你真的能恢复。",
-      };
+      return restored
+        ? {
+            phenomenon: "硬盘坏了。博客停了一阵，后来又回来了。",
+            cause: "另一份文件被拷回了这台电脑。",
+          }
+        : {
+            phenomenon: "硬盘坏了，博客跟着一起没了。",
+            cause: "文件只放在这块盘上，坏掉以后就没有了。",
+          };
     }
     if (incident === "power") {
       return {
-        title: "家里断电，网站一起熄灯",
-        cause: "光猫和旧电脑都靠这户的市电。客厅里没有第二路电，也没有第二台机器。",
-        impact: "可用性 " + pct + "。停电的那几个时段，外面完全打不开。",
-        next: "这不是再买一台家用电器能从根上解决的。要把网站搬离这间屋子，才是下一关要面对的事。",
-        lesson: "单点不只是电脑本身。房子和供电也是单点，所以上云会变成下一步。",
+        phenomenon: "家里断了电，网站一起熄了。电回来以后，它又亮了。",
+        cause: "光猫和旧电脑都插在这户的插座上。",
       };
     }
-    return {
-      title: dnsBroken ? "名字找不到家了" : "解析还在，其他缺口仍在",
-      cause: dnsBroken ? "公网 IP 变了，电脑上没有接好 DDNS 更新客户端。" : "DDNS 客户端跟上了地址变化。",
-      impact: "可用性 " + pct + "。",
-      next: dnsBroken ? "把 DDNS 更新放进旧电脑，并接到域名或网站。" : gap,
-      lesson: "访客先问域名。名字错了，后面的架构都不会被访问到。",
-    };
+    return dnsBroken
+      ? {
+          phenomenon: "访客喊着名字来找，门外却没有回应。",
+          cause: "家里的地址变了，这个名字还指着原来的地方。",
+        }
+      : {
+          phenomenon: "名字还能找到这台网站，这一局却没有走完。",
+          cause: "解析跟上了地址变化。别的地方还在漏。",
+        };
   }
 
   function rewritePcWires(connections) {

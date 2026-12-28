@@ -18,6 +18,8 @@
   const runStatus = document.getElementById("run-status");
   const runHud = document.getElementById("run-hud");
   const resultEl = document.getElementById("result");
+  const reviewAgain = document.getElementById("review-again");
+  let lastSim = null;
 
   const ICONS = {
     visitor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-4.5 7-4.5S17.5 16 19 19"/></svg>',
@@ -750,6 +752,8 @@
     lastFlags = {};
     persist();
     resultEl.hidden = true;
+    lastSim = null;
+    reviewAgain.hidden = true;
     runHud.hidden = true;
     clearPackets();
     renderTimeline(null);
@@ -845,15 +849,27 @@
   }
 
   function showResult(sim) {
+    lastSim = sim;
+    reviewAgain.hidden = false;
     resultEl.hidden = false;
-    resultEl.innerHTML = "<h3></h3><p class='cause'></p><p class='impact'></p><p class='next'></p><p class='lesson'></p><p class='hint'></p>";
-    resultEl.querySelector("h3").textContent = t("result.postmortem") + " · " + sim.postmortem.title;
-    resultEl.querySelector(".cause").textContent = t("result.cause") + "：" + sim.postmortem.cause;
-    resultEl.querySelector(".impact").textContent = t("result.impact") + "：" + sim.postmortem.impact;
-    resultEl.querySelector(".next").textContent = t("result.next") + "：" + sim.postmortem.next;
-    resultEl.querySelector(".lesson").textContent = t("result.lesson") + "：" + sim.postmortem.lesson;
-    resultEl.querySelector(".hint").textContent = t("incident." + sim.incident + ".name") + " · seed " + sim.seed;
+    const card = resultEl.querySelector(".review-card");
+    card.className = "review-card " + sim.grade;
+    resultEl.querySelector(".review-grade").textContent = t("result." + sim.grade);
+    resultEl.querySelector(".review-phenomenon").textContent = sim.postmortem.phenomenon;
+    resultEl.querySelector(".review-cause").textContent = sim.postmortem.cause;
   }
+
+  function hideResult() {
+    resultEl.hidden = true;
+  }
+
+  document.getElementById("review-close").addEventListener("click", hideResult);
+  reviewAgain.addEventListener("click", () => {
+    if (lastSim) showResult(lastSim);
+  });
+  resultEl.addEventListener("click", (event) => {
+    if (event.target === resultEl) hideResult();
+  });
 
   runBtn.addEventListener("click", () => {
     if (running) return;
@@ -1008,7 +1024,7 @@
   function startPan(event) {
     if (pinching()) return;
     if (event.button && event.button !== 0) return;
-    if (event.target.closest(".node, .banner, .view-tools, .kill, .port")) return;
+    if (event.target.closest(".node, .banner, .review, .view-tools, .kill, .port")) return;
     const origin = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y };
     const gesture = gestureId;
     panMoved = false;

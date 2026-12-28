@@ -32,7 +32,7 @@ A forced incident, used by tests, places that one event and nothing else.
 
 ## Pass
 
-The visitor path must reach the website, the firewall must sit on that path, the backup must be wired, and availability must be at least 90%. Scans, DNS changes, and a disk failure can all be survived with the Level 0 kit. A power outage always happens and cannot be prevented in Level 0. It lasts one cycle, so a kit that handled the other faults can still stay at or above 90%. The pass write-up still says the house and the mains supply are single points.
+The visitor path must reach the website, the firewall must sit on that path, the backup must be wired, and availability must be at least 90%. Scans, DNS changes, and a disk failure can all be survived with the Level 0 kit. A power outage always happens and cannot be prevented in Level 0. It lasts one cycle, so a kit that handled the other faults can still stay at or above 90%. When the run ends, a popup on the canvas shows the pass state in its border color, then what happened and, on the next line, why. A green border is a pass, yellow is barely, and red is a fail. It does not say what to do next. The popup can be closed, and a review button opens the same two lines again. Reset clears that review.
 
 ## Security
 

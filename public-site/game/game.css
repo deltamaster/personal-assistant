@@ -330,8 +330,9 @@ body {
   align-items: center;
 }
 
-.result[hidden],
+.review[hidden],
 .banner[hidden],
+#review-again[hidden],
 .palette[hidden],
 .inspector[hidden],
 .ctx-menu[hidden],
@@ -339,7 +340,38 @@ body {
   display: none !important;
 }
 
-.result { margin-top: 0.5rem; }
+.review {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: grid;
+  place-items: center;
+  padding: 0.8rem;
+  background: rgba(5, 8, 16, 0.55);
+}
+.review-card {
+  width: min(22rem, 100%);
+  border: 3px solid var(--cyan);
+  background: #081018;
+  padding: 0.85rem 0.95rem 0.8rem;
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+}
+.review-card.pass { border-color: var(--ok); box-shadow: 0 0 26px rgba(61, 255, 154, 0.38); }
+.review-card.barely { border-color: var(--yellow); box-shadow: 0 0 26px rgba(252, 238, 10, 0.32); }
+.review-card.fail { border-color: var(--bad); box-shadow: 0 0 26px rgba(255, 93, 122, 0.38); }
+.review-grade {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+.review-card.pass .review-grade { color: var(--ok); }
+.review-card.barely .review-grade { color: var(--yellow); }
+.review-card.fail .review-grade { color: var(--bad); }
+.review-phenomenon { margin: 0; color: var(--text); }
+.review-cause { margin: 0.55rem 0 0.8rem; color: var(--muted); }
+.review-card .btn { display: block; margin-left: auto; }
 .banner {
   position: absolute;
   left: 0.6rem;
@@ -460,5 +492,4 @@ body {
   .hero { order: 1; }
   .coach { order: 2; position: static; margin: 0.55rem 0 0; }
   .board { order: 3; }
-  .run-panel { order: 4; }
 }
