@@ -852,6 +852,9 @@
     lastSim = sim;
     reviewAgain.hidden = false;
     resultEl.hidden = false;
+    const card = resultEl.querySelector(".review-card");
+    card.className = "review-card " + sim.grade;
+    resultEl.querySelector(".review-grade").textContent = t("result." + sim.grade);
     resultEl.querySelector(".review-phenomenon").textContent = sim.postmortem.phenomenon;
     resultEl.querySelector(".review-cause").textContent = sim.postmortem.cause;
   }
