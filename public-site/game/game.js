@@ -347,14 +347,57 @@
     document.getElementById("metric-fail").textContent = String(fail);
   }
 
+  function wireCurve(a, b, shift) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ox = (-dy / len) * shift;
+    const oy = (dx / len) * shift;
+    const ax = a.x + ox;
+    const ay = a.y + oy;
+    const bx = b.x + ox;
+    const by = b.y + oy;
+    const mid = (ax + bx) / 2;
+    return {
+      d: "M " + ax + " " + ay + " C " + mid + " " + ay + ", " + mid + " " + by + ", " + bx + " " + by,
+      tip: { x: bx, y: by },
+      before: { x: mid, y: by },
+    };
+  }
+
+  function addArrow(curve, link) {
+    const angle = Math.atan2(curve.tip.y - curve.before.y, curve.tip.x - curve.before.x);
+    const size = 9;
+    // The curve ends at the node center, so the arrow stops at the node edge.
+    const tip = {
+      x: curve.tip.x - Math.cos(angle) * 22,
+      y: curve.tip.y - Math.sin(angle) * 22,
+    };
+    const left = angle + Math.PI * 0.82;
+    const right = angle - Math.PI * 0.82;
+    const points = [
+      tip.x + "," + tip.y,
+      tip.x + Math.cos(left) * size + "," + (tip.y + Math.sin(left) * size),
+      tip.x + Math.cos(right) * size + "," + (tip.y + Math.sin(right) * size),
+    ].join(" ");
+    const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    arrow.setAttribute("points", points);
+    arrow.setAttribute("class", "wire-arrow" + (link ? " link" : ""));
+    wiresEl.appendChild(arrow);
+  }
+
   function renderWires() {
     wiresEl.innerHTML = "";
     state.connections.forEach((edge) => {
       const a = nodeCenter(edge.from);
       const b = nodeCenter(edge.to);
       if (!a || !b) return;
-      const mid = (a.x + b.x) / 2;
-      const d = "M " + a.x + " " + a.y + " C " + mid + " " + a.y + ", " + mid + " " + b.y + ", " + b.x + " " + b.y;
+      const link = edge.kind === "link" || edge.kind === "depend" || edge.kind === "lookup";
+      const paired = state.connections.some((item) => item.from === edge.to && item.to === edge.from);
+      // Opposite wires share the same endpoints, so each one bends to its own side.
+      const shift = paired ? (edge.from < edge.to ? 8 : -8) : 0;
+      const curve = wireCurve(a, b, shift);
+      const d = curve.d;
       const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
       hit.setAttribute("d", d);
       hit.setAttribute("class", "wire-hit");
@@ -366,7 +409,7 @@
       path.dataset.to = edge.to;
       path.setAttribute(
         "class",
-        "wire" + (edge.kind === "link" || edge.kind === "depend" || edge.kind === "lookup" ? " link" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
+        "wire" + (link ? " link" : "") + (selectedWire && selectedWire.from === edge.from && selectedWire.to === edge.to ? " is-hot" : "")
       );
       const cut = () => {
         if (panMoved || Date.now() < pinchQuietUntil) return;
@@ -380,15 +423,17 @@
       path.addEventListener("click", cut);
       wiresEl.appendChild(hit);
       wiresEl.appendChild(path);
+      if (!link) addArrow(curve, false);
     });
     if (wirePreview) {
       const a = nodeCenter(wirePreview.from);
       if (a) {
+        const curve = wireCurve(a, { x: wirePreview.x, y: wirePreview.y }, 0);
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        const mid = (a.x + wirePreview.x) / 2;
-        path.setAttribute("d", "M " + a.x + " " + a.y + " C " + mid + " " + a.y + ", " + mid + " " + wirePreview.y + ", " + wirePreview.x + " " + wirePreview.y);
+        path.setAttribute("d", curve.d);
         path.setAttribute("class", "wire preview");
         wiresEl.appendChild(path);
+        addArrow(curve, false);
       }
     }
   }
@@ -1051,7 +1096,7 @@
   }
 
   function linkedPair(a, b) {
-    return state.connections.some((edge) => (edge.from === a && edge.to === b) || (edge.from === b && edge.to === a));
+    return state.connections.some((edge) => edge.from === a && edge.to === b);
   }
 
   function coachStep() {

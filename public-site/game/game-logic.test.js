@@ -110,12 +110,36 @@ test("save roundtrip keeps schemaVersion 2", () => {
   assert.deepEqual(loaded.state.placed, ["https"]);
 });
 
-test("connecting an existing pair again removes the link", () => {
+test("the same direction again removes only that wire", () => {
   const state = logic.defaultState();
-  const result = logic.tryConnect(state, "ont", "ddns", t);
+  const result = logic.tryConnect(state, "ddns", "ont", t);
   assert.equal(result.ok, true);
   assert.equal(result.removed, true);
   assert.equal(result.state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont"), false);
+  assert.equal(result.state.connections.some((edge) => edge.from === "visitor" && edge.to === "ont"), true);
+});
+
+test("the opposite direction adds a second wire", () => {
+  const state = logic.defaultState();
+  const added = logic.tryConnect(state, "ont", "ddns", t);
+  assert.equal(added.ok, true);
+  assert.equal(added.removed, undefined);
+  assert.equal(added.state.connections.some((edge) => edge.from === "ddns" && edge.to === "ont"), true);
+  assert.equal(added.state.connections.some((edge) => edge.from === "ont" && edge.to === "ddns"), true);
+  const cut = logic.disconnect(added.state, "ont", "ddns");
+  assert.equal(cut.connections.some((edge) => edge.from === "ont" && edge.to === "ddns"), false);
+  assert.equal(cut.connections.some((edge) => edge.from === "ddns" && edge.to === "ont"), true);
+});
+
+test("a reverse firewall wire does not carry the visitor request", () => {
+  let state = logic.placeComponent(logic.defaultState(), "firewall");
+  state = logic.disconnect(state, "ont", "web");
+  state = logic.tryConnect(state, "firewall", "ont", t).state;
+  state = logic.tryConnect(state, "web", "firewall", t).state;
+  assert.equal(logic.inspectModel(state).reaches, false);
+  state = logic.tryConnect(state, "ont", "firewall", t).state;
+  state = logic.tryConnect(state, "firewall", "web", t).state;
+  assert.equal(logic.inspectModel(state).firewalled, true);
 });
 
 test("optical modem cannot move and DNS links straight to it", () => {

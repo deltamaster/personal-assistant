@@ -135,7 +135,7 @@
     const present = presentIds(state.placed);
     if (from === to) return t("why.same");
     if (!present.includes(from) || !present.includes(to)) return t("why.missing");
-    // An existing link is toggled off by tryConnect before this check matters.
+    // The same direction toggled off is handled by tryConnect. The opposite direction is a new wire.
     const pair = [from, to];
     const has = (id) => pair.includes(id);
 
@@ -173,11 +173,10 @@
       ["web", "backup"],
       ["web", "ddnsClient"],
     ];
-    const directed = trafficPairs.some((item) => item[0] === from && item[1] === to);
-    const undirected = linkPairs.some(
+    const paired = (list) => list.some(
       (item) => (item[0] === from && item[1] === to) || (item[0] === to && item[1] === from)
     );
-    if (directed || undirected) return null;
+    if (paired(trafficPairs) || paired(linkPairs)) return null;
     return t("why.generic");
   }
 
@@ -191,7 +190,7 @@
   }
 
   function tryConnect(state, from, to, t) {
-    if (from !== to && (hasEdge(state.connections, from, to) || hasEdge(state.connections, to, from))) {
+    if (from !== to && hasEdge(state.connections, from, to)) {
       return { ok: true, removed: true, reason: null, state: disconnect(state, from, to) };
     }
     const reason = whyIllegal(state, from, to, t);
@@ -209,9 +208,7 @@
   function disconnect(state, from, to) {
     return {
       ...state,
-      connections: state.connections.filter(
-        (edge) => !(edge.from === from && edge.to === to) && !(edge.from === to && edge.to === from)
-      ),
+      connections: state.connections.filter((edge) => !(edge.from === from && edge.to === to)),
     };
   }
 
