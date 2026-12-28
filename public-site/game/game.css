@@ -74,6 +74,14 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
   cursor: pointer;
 }
 .btn.primary, .btn.is-on { border-color: var(--yellow); color: var(--yellow); }
+.icon-btn {
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.icon-btn svg { width: 1.15rem; height: 1.15rem; display: block; }
 
 .canvas {
   position: relative;
@@ -167,16 +175,29 @@ h1 { font-size: clamp(1.15rem, 2vw + 0.8rem, 1.7rem); }
 .node svg { width: 28px; height: 28px; display: block; }
 .node .port {
   position: absolute;
-  right: -6px;
+  right: -16px;
   top: 50%;
-  width: 12px;
-  height: 12px;
-  margin-top: -6px;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
   border-radius: 50%;
   background: var(--yellow);
-  border: 1px solid #050508;
+  border: 2px solid #050508;
   cursor: crosshair;
+  z-index: 2;
 }
+.node .port::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.node.is-wiring .port,
+.node .port.is-hot {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px rgba(252, 238, 10, 0.35);
+}
+.node.is-drop-target { border-color: var(--yellow); box-shadow: 0 0 12px rgba(252, 238, 10, 0.45); }
+.wire.preview { stroke: var(--yellow); stroke-width: 2.5; stroke-dasharray: 6 4; pointer-events: none; }
 .node.is-selected { border-color: var(--yellow); box-shadow: 0 0 10px rgba(252, 238, 10, 0.35); }
 .node.is-bad { border-color: var(--bad); }
 .node.is-soft { width: 42px; height: 42px; }
@@ -337,6 +358,24 @@ body {
 .model ul { padding-left: 1.1rem; }
 
 .canvas-hint { margin: 0.35rem 0 0; font-size: 0.75rem; }
+.confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 8, 16, 0.72);
+  padding: 1rem;
+}
+.confirm[hidden] { display: none; }
+.confirm-card {
+  width: min(22rem, 100%);
+  border: 1px solid var(--border);
+  background: #081018;
+  padding: 1rem;
+}
+.confirm-card p { margin: 0 0 0.8rem; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 0.4rem; }
 
 @media (min-width: 901px) {
   .board {
@@ -367,6 +406,7 @@ body {
   .canvas { height: min(68vh, 560px); }
   .hero .goal { font-size: 0.82rem; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .node .port { width: 32px; height: 32px; margin-top: -16px; right: -18px; }
   .canvas-hint { display: block; }
   /* 180 cells on a phone leave no room for gaps. */
   .timeline-track { gap: 0; }

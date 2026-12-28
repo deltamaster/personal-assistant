@@ -13,7 +13,6 @@
   const inspectorBody = document.getElementById("inspector-body");
   const banner = document.getElementById("banner");
   const saveNote = document.getElementById("save-note");
-  const connectBtn = document.getElementById("connect-btn");
   const runBtn = document.getElementById("run-btn");
   const resetBtn = document.getElementById("reset-btn");
   const runStatus = document.getElementById("run-status");
@@ -43,10 +42,10 @@
 
   const loaded = logic.loadSave(storage);
   let state = loaded.state;
-  let persisted = loaded.persisted && logic.writeSave(storage, state);
-  let connectMode = false;
+  let persisted = loaded.persisted;
   let connectFromPointer = false;
   let connectFrom = null;
+  let wirePreview = null;
   let running = false;
   let lastFlags = {};
   let selectedWire = null;
@@ -74,6 +73,8 @@
   }
 
   const WORLD = { w: 920, h: 620 };
+  state = keepPcHome(state);
+  persisted = persisted && logic.writeSave(storage, state);
   const view = { x: 0, y: 0, scale: 1 };
 
   function applyView() {
@@ -118,6 +119,36 @@
   function pcRect() {
     const pos = state.positions.oldPc || logic.DEFAULT_POSITIONS.oldPc;
     return { x: pos.x, y: pos.y, w: 32, h: 62 };
+  }
+
+  // 家里 is the magenta box: left 40% of the world, inset 8px on the other sides.
+  function homeRect() {
+    const insetX = (8 / WORLD.w) * 100;
+    const insetY = (8 / WORLD.h) * 100;
+    return { x: 40, y: insetY, w: 100 - 40 - insetX, h: 100 - insetY * 2 };
+  }
+
+  function clampPc(pos) {
+    const home = homeRect();
+    const box = { w: 32, h: 62 };
+    return {
+      x: Math.max(home.x, Math.min(home.x + home.w - box.w, pos.x)),
+      y: Math.max(home.y, Math.min(home.y + home.h - box.h, pos.y)),
+    };
+  }
+
+  function keepPcHome(nextState) {
+    const cur = nextState.positions.oldPc || logic.DEFAULT_POSITIONS.oldPc;
+    const next = clampPc(cur);
+    if (next.x === cur.x && next.y === cur.y) return nextState;
+    const dx = next.x - cur.x;
+    const dy = next.y - cur.y;
+    const positions = { ...nextState.positions, oldPc: next };
+    ["web"].concat(nextState.placed.filter((item) => logic.PC_HOSTED.includes(item))).forEach((child) => {
+      const at = positions[child] || logic.DEFAULT_POSITIONS[child];
+      positions[child] = { x: at.x + dx, y: at.y + dy };
+    });
+    return { ...nextState, positions };
   }
 
   function insidePc(pos) {
@@ -251,7 +282,7 @@
     const direct = target && target.closest("[data-id]");
     if (direct && nodesEl.contains(direct)) return direct;
     let best = null;
-    let bestDist = 14;
+    let bestDist = 28;
     nodesEl.querySelectorAll("[data-id]").forEach((el) => {
       const r = el.getBoundingClientRect();
       const dx = Math.max(r.left - x, 0, x - r.right);
@@ -336,6 +367,16 @@
       wiresEl.appendChild(hit);
       wiresEl.appendChild(path);
     });
+    if (wirePreview) {
+      const a = nodeCenter(wirePreview.from);
+      if (a) {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        const mid = (a.x + wirePreview.x) / 2;
+        path.setAttribute("d", "M " + a.x + " " + a.y + " C " + mid + " " + a.y + ", " + mid + " " + wirePreview.y + ", " + wirePreview.x + " " + wirePreview.y);
+        path.setAttribute("class", "wire preview");
+        wiresEl.appendChild(path);
+      }
+    }
   }
 
   function renderInspector() {
@@ -392,8 +433,6 @@
     renderNodes();
     renderInspector();
     window.requestAnimationFrame(renderWires);
-    connectBtn.classList.toggle("is-on", connectMode);
-    connectBtn.textContent = connectMode ? t("canvas.connectOn") : t("canvas.connect");
   }
 
   function placeAt(id, pos) {
@@ -457,7 +496,7 @@
   }
 
   function selectFromClick(event, id) {
-    if (running || connectMode || panMoved) return;
+    if (running || panMoved) return;
     if (event.target.closest(".kill, .port")) return;
     state = { ...state, selectedId: id };
     if (!desktop()) palette.hidden = true;
@@ -468,14 +507,6 @@
     // Pointer wiring already ran for this gesture. A click-only tap still has to start or finish the wire.
     if (connectFromPointer) {
       connectFromPointer = false;
-      return;
-    }
-    if (connectMode && connectFrom && connectFrom !== id) {
-      finishConnect(id);
-      return;
-    }
-    if (connectMode && !connectFrom) {
-      beginConnect(id);
       return;
     }
     selectFromClick(event, id);
@@ -494,19 +525,32 @@
       return;
     }
     const port = event.target.closest(".port");
-    if (port || connectMode) {
+    if (port) {
       if (event.cancelable) event.preventDefault();
       connectFromPointer = true;
       beginConnect(id);
+      const source = nodesEl.querySelector('[data-id="' + id + '"]');
+      if (source) source.classList.add("is-wiring");
       trackPointer(
-        () => {},
-        (ev, cancelled) => {
+        (ev) => {
+          const point = canvasPoint(ev);
+          wirePreview = {
+            from: id,
+            x: (point.x / 100) * WORLD.w,
+            y: (point.y / 100) * WORLD.h,
+          };
+          nodesEl.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+          const over = nodeAt(ev.clientX, ev.clientY);
+          if (over && over.dataset.id !== id) over.classList.add("is-drop-target");
+          renderWires();
+        },
+        (ev) => {
+          wirePreview = null;
+          nodesEl.querySelectorAll(".is-drop-target, .is-wiring").forEach((el) => el.classList.remove("is-drop-target", "is-wiring"));
           const node = nodeAt(ev.clientX, ev.clientY);
-          // Releasing on the first component keeps the wire pending, so the next click can land it.
           if (node && connectFrom && node.dataset.id !== connectFrom) finishConnect(node.dataset.id);
-          else if (cancelled) {
+          else {
             connectFrom = null;
-            connectMode = false;
             render();
           }
           window.setTimeout(() => { connectFromPointer = false; }, 0);
@@ -534,6 +578,7 @@
         };
       }
       if (id === "oldPc") {
+        next = clampPc(next);
         const dxPc = next.x - state.positions.oldPc.x;
         const dyPc = next.y - state.positions.oldPc.y;
         const positions = { ...state.positions, oldPc: next };
@@ -560,20 +605,13 @@
   }
 
   function beginConnect(id) {
-    if (!connectFrom) {
-      connectFrom = id;
-      connectMode = true;
-      state = { ...state, selectedId: id };
-      render();
-      return;
-    }
-    finishConnect(id);
+    connectFrom = id;
+    state = { ...state, selectedId: id };
   }
 
   function finishConnect(id) {
     if (!connectFrom || connectFrom === id) {
       connectFrom = null;
-      connectMode = false;
       render();
       return;
     }
@@ -585,7 +623,6 @@
       showBanner(result.removed ? t("banner.cut") : t("banner.legal"), false);
     }
     connectFrom = null;
-    connectMode = false;
     render();
   }
 
@@ -598,13 +635,6 @@
   });
   document.getElementById("palette-close").addEventListener("click", () => {
     palette.hidden = true;
-  });
-
-  connectBtn.addEventListener("click", () => {
-    connectMode = !connectMode;
-    connectFrom = null;
-    showBanner(connectMode ? t("canvas.connectOn") : "", false);
-    render();
   });
 
   canvas.addEventListener("click", (event) => {
@@ -625,8 +655,13 @@
     }
   });
 
-  resetBtn.addEventListener("click", () => {
-    if (running) return;
+  const resetConfirm = document.getElementById("reset-confirm");
+
+  function closeResetConfirm() {
+    resetConfirm.hidden = true;
+  }
+
+  function applyReset() {
     state = logic.defaultState();
     lastFlags = {};
     persist();
@@ -636,7 +671,21 @@
     renderTimeline(null);
     runStatus.textContent = t("run.idle");
     showBanner("", false);
+    closeResetConfirm();
     render();
+  }
+
+  resetBtn.addEventListener("click", () => {
+    if (running) return;
+    resetConfirm.hidden = false;
+  });
+  document.getElementById("reset-cancel").addEventListener("click", closeResetConfirm);
+  document.getElementById("reset-ok").addEventListener("click", () => {
+    if (running) return;
+    applyReset();
+  });
+  resetConfirm.addEventListener("click", (event) => {
+    if (event.target === resetConfirm) closeResetConfirm();
   });
 
   function clearPackets() {
