@@ -18,7 +18,7 @@
       href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/game/game.css?v=20" />
+    <link rel="stylesheet" href="/game/game.css?v=21" />
   </head>
   <body>
     <header class="top">
@@ -40,9 +40,12 @@
         <section class="canvas-panel">
           <div class="toolbar">
             <button type="button" class="btn" id="palette-toggle" data-i18n="palette.open">组件库</button>
-            <button type="button" class="btn" id="connect-btn" data-i18n="canvas.connect">连线</button>
-            <button type="button" class="btn primary" id="run-btn" data-i18n="run.start">运行</button>
-            <button type="button" class="btn" id="reset-btn" data-i18n="run.reset">重来</button>
+            <button type="button" class="btn icon-btn primary" id="run-btn" aria-label="运行" title="运行">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            </button>
+            <button type="button" class="btn icon-btn" id="reset-btn" aria-label="重来" title="重来">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 5v5h5"/></svg>
+            </button>
           </div>
           <div class="canvas" id="canvas" tabindex="0">
             <div class="world" id="world">
@@ -68,7 +71,7 @@
             <div class="timeline-track" id="timeline-track"></div>
             <ul class="timeline-events" id="timeline-events"></ul>
           </div>
-          <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。连过的两个组件再连一次就断开。右键打开菜单。</p>
+          <p class="hint canvas-hint" data-i18n="canvas.hint">点选查看详情。拖动画布可移动。从组件边上的黄点拖到另一个组件即可连线。再连一次就断开。右键打开菜单。</p>
         </section>
         <div class="ctx-menu" id="ctx-menu" hidden></div>
 
@@ -77,7 +80,7 @@
             <h2 data-i18n="palette.title">组件</h2>
             <button type="button" class="btn" id="palette-close" data-i18n="palette.close">收起</button>
           </div>
-          <p class="hint" data-i18n="palette.hint">拖到画布任意位置。软件要放进旧电脑。放上后请自己连线。</p>
+          <p class="hint" data-i18n="palette.hint">拖到画布任意位置。放上后请自己连线。</p>
           <ul id="palette-list" class="palette-list"></ul>
         </aside>
 
@@ -99,8 +102,18 @@
 
     </main>
 
-    <script src="/game/strings.js?v=20"></script>
-    <script src="/game/game-logic.js?v=20"></script>
-    <script src="/game/game.js?v=20"></script>
+    <div class="confirm" id="reset-confirm" hidden>
+      <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-text">
+        <p id="reset-confirm-text" data-i18n="run.resetConfirm">重来会清掉当前摆放、连线和上次运行。确定吗？</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn" id="reset-cancel" data-i18n="run.cancel">取消</button>
+          <button type="button" class="btn primary" id="reset-ok" data-i18n="run.confirm">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/game/strings.js?v=21"></script>
+    <script src="/game/game-logic.js?v=21"></script>
+    <script src="/game/game.js?v=21"></script>
   </body>
 </html>
