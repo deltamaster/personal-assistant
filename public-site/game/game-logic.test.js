@@ -131,15 +131,58 @@ test("the opposite direction adds a second wire", () => {
   assert.equal(cut.connections.some((edge) => edge.from === "ddns" && edge.to === "ont"), true);
 });
 
-test("a reverse firewall wire does not carry the visitor request", () => {
+test("a wire back out to the modem is rejected", () => {
   let state = logic.placeComponent(logic.defaultState(), "firewall");
-  state = logic.disconnect(state, "ont", "web");
-  state = logic.tryConnect(state, "firewall", "ont", t).state;
-  state = logic.tryConnect(state, "web", "firewall", t).state;
-  assert.equal(logic.inspectModel(state).reaches, false);
-  state = logic.tryConnect(state, "ont", "firewall", t).state;
-  state = logic.tryConnect(state, "firewall", "web", t).state;
-  assert.equal(logic.inspectModel(state).firewalled, true);
+  const webToOnt = logic.tryConnect(state, "web", "ont", t);
+  assert.equal(webToOnt.ok, false);
+  assert.equal(webToOnt.reason, "why.outward");
+  const fwToOnt = logic.tryConnect(state, "firewall", "ont", t);
+  assert.equal(fwToOnt.ok, false);
+  assert.equal(state.connections.some((edge) => edge.to === "ont" && edge.from !== "visitor" && edge.from !== "ddns"), false);
+});
+
+test("firewall and HTTPS may point at each other", () => {
+  let state = logic.placeComponent(logic.defaultState(), "firewall");
+  state = logic.placeComponent(state, "https");
+  const forward = logic.tryConnect(state, "firewall", "https", t);
+  assert.equal(forward.ok, true);
+  const back = logic.tryConnect(forward.state, "https", "firewall", t);
+  assert.equal(back.ok, true);
+  assert.equal(back.state.connections.some((edge) => edge.from === "firewall" && edge.to === "https"), true);
+  assert.equal(back.state.connections.some((edge) => edge.from === "https" && edge.to === "firewall"), true);
+});
+
+test("the website does not start a request wire", () => {
+  let state = logic.placeComponent(logic.defaultState(), "firewall");
+  const toFirewall = logic.tryConnect(state, "web", "firewall", t);
+  assert.equal(toFirewall.ok, false);
+  assert.equal(toFirewall.reason, "why.webSource");
+  state = logic.placeComponent(state, "ddnsClient");
+  const domainBack = logic.tryConnect(state, "ddns", "ddnsClient", t);
+  assert.equal(domainBack.ok, false);
+  assert.equal(domainBack.reason, "why.ddnsUpdate");
+  assert.equal(logic.tryConnect(state, "ddnsClient", "ddns", t).ok, true);
+});
+
+test("loading drops a saved wire that points back at the modem", () => {
+  const loaded = logic.deserialize({
+    schemaVersion: 2,
+    placed: ["firewall"],
+    connections: [
+      { from: "visitor", to: "ddns", kind: "traffic" },
+      { from: "ddns", to: "ont", kind: "link" },
+      { from: "visitor", to: "ont", kind: "traffic" },
+      { from: "ont", to: "web", kind: "traffic" },
+      { from: "web", to: "ont", kind: "traffic" },
+      { from: "firewall", to: "ont", kind: "traffic" },
+    ],
+    positions: {},
+    requestLine: true,
+  });
+  assert.equal(loaded.connections.some((edge) => edge.from === "web" && edge.to === "ont"), false);
+  assert.equal(loaded.connections.some((edge) => edge.from === "firewall" && edge.to === "ont"), false);
+  assert.equal(loaded.connections.some((edge) => edge.from === "ont" && edge.to === "web"), true);
+  assert.equal(logic.inspectModel(loaded).reaches, true);
 });
 
 test("optical modem cannot move and DNS links straight to it", () => {

@@ -148,11 +148,16 @@
       return t("why.visitorLan");
     }
     if (has("backup") && !has("web")) return t("why.backupNotOrigin");
-    if (has("ont") && (has("firewall") || has("https"))) return null;
     if (has("https") && (has("ddns") || has("visitor"))) return t("why.httpsOnDns");
     if (has("firewall") && (has("ddns") || has("visitor"))) return t("why.firewallDns");
     if (has("ddnsClient") && !(has("ddns") || has("web"))) return t("why.ddnsClient");
-    if (from === "web" && (has("visitor") || has("ddns"))) return t("why.reverse");
+    if (to === "visitor") return t("why.reverse");
+
+    // Requests enter the home through the modem. A request wire back out to it carries nothing.
+    // The domain link is an association and may still point either way.
+    if (to === "ont" && from !== "visitor" && from !== "ddns") return t("why.outward");
+    if (from === "web" && (to === "firewall" || to === "https")) return t("why.webSource");
+    if (from === "ddns" && to === "ddnsClient") return t("why.ddnsUpdate");
 
     const trafficPairs = [
       ["visitor", "ddns"],
@@ -165,7 +170,6 @@
       ["https", "web"],
       ["https", "firewall"],
       ["ddnsClient", "ddns"],
-      ["ddns", "ddnsClient"],
     ];
     // Yellow dashes: a logical association, not a request crossing the wire.
     const linkPairs = [
@@ -173,10 +177,12 @@
       ["web", "backup"],
       ["web", "ddnsClient"],
     ];
-    const paired = (list) => list.some(
+    // A request has one direction. A logical link is an association and may be drawn either way.
+    const directed = trafficPairs.some((item) => item[0] === from && item[1] === to);
+    const undirected = linkPairs.some(
       (item) => (item[0] === from && item[1] === to) || (item[0] === to && item[1] === from)
     );
-    if (paired(trafficPairs) || paired(linkPairs)) return null;
+    if (directed || undirected) return null;
     return t("why.generic");
   }
 
@@ -579,6 +585,9 @@
       }
     }
     connections = rewritePcWires(connections);
+    // A saved wire whose direction has no meaning is dropped on load.
+    const identity = (key) => key;
+    connections = connections.filter((edge) => !whyIllegal({ placed, connections }, edge.from, edge.to, identity));
     const positions = { ...DEFAULT_POSITIONS, ...(raw.positions || {}), ont: { ...DEFAULT_POSITIONS.ont } };
     delete positions.publicIp;
     return {
