@@ -347,42 +347,50 @@
     document.getElementById("metric-fail").textContent = String(fail);
   }
 
-  function wireCurve(a, b, shift) {
+  // Opposite wires share endpoints, so each bows to its own left.
+  const PAIR_BOW = 16;
+
+  function wireBow(from, to) {
+    return state.connections.some((item) => item.from === to && item.to === from) ? PAIR_BOW : 0;
+  }
+
+  function wireControls(a, b, bow) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const len = Math.hypot(dx, dy) || 1;
-    const ox = (-dy / len) * shift;
-    const oy = (dx / len) * shift;
-    const ax = a.x + ox;
-    const ay = a.y + oy;
-    const bx = b.x + ox;
-    const by = b.y + oy;
-    const mid = (ax + bx) / 2;
-    return {
-      d: "M " + ax + " " + ay + " C " + mid + " " + ay + ", " + mid + " " + by + ", " + bx + " " + by,
-      tip: { x: bx, y: by },
-      before: { x: mid, y: by },
-    };
+    const ox = (-dy / len) * bow;
+    const oy = (dx / len) * bow;
+    const mid = (a.x + b.x) / 2;
+    return [{ x: mid + ox, y: a.y + oy }, { x: mid + ox, y: b.y + oy }];
   }
 
-  function addArrow(curve, link) {
-    const angle = Math.atan2(curve.tip.y - curve.before.y, curve.tip.x - curve.before.x);
-    const size = 9;
-    // The curve ends at the node center, so the arrow stops at the node edge.
-    const tip = {
-      x: curve.tip.x - Math.cos(angle) * 22,
-      y: curve.tip.y - Math.sin(angle) * 22,
-    };
-    const left = angle + Math.PI * 0.82;
-    const right = angle - Math.PI * 0.82;
-    const points = [
+  function wireCurve(a, b, bow) {
+    const [c1, c2] = wireControls(a, b, bow);
+    return "M " + a.x + " " + a.y + " C " + c1.x + " " + c1.y + ", " + c2.x + " " + c2.y + ", " + b.x + " " + b.y;
+  }
+
+  function addArrow(path, kind) {
+    const len = path.getTotalLength();
+    if (len < 1) return;
+    // Sit on the open stretch of the wire, clear of the nodes and their ports.
+    const at = len * (kind === "preview" ? 0.8 : 0.55);
+    const tip = path.getPointAtLength(Math.min(len, at + 6));
+    const back = path.getPointAtLength(Math.max(0, at - 6));
+    const angle = Math.atan2(tip.y - back.y, tip.x - back.x);
+    const size = 13;
+    const left = angle + Math.PI * 0.84;
+    const right = angle - Math.PI * 0.84;
+    const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    arrow.setAttribute("points", [
       tip.x + "," + tip.y,
       tip.x + Math.cos(left) * size + "," + (tip.y + Math.sin(left) * size),
       tip.x + Math.cos(right) * size + "," + (tip.y + Math.sin(right) * size),
-    ].join(" ");
-    const arrow = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
-    arrow.setAttribute("points", points);
-    arrow.setAttribute("class", "wire-arrow" + (link ? " link" : ""));
+    ].join(" "));
+    arrow.setAttribute("class", "wire-arrow" + (kind ? " " + kind : ""));
+    if (path.dataset.from) {
+      arrow.dataset.from = path.dataset.from;
+      arrow.dataset.to = path.dataset.to;
+    }
     wiresEl.appendChild(arrow);
   }
 
@@ -393,11 +401,7 @@
       const b = nodeCenter(edge.to);
       if (!a || !b) return;
       const link = edge.kind === "link" || edge.kind === "depend" || edge.kind === "lookup";
-      const paired = state.connections.some((item) => item.from === edge.to && item.to === edge.from);
-      // Opposite wires share the same endpoints, so each one bends to its own side.
-      const shift = paired ? (edge.from < edge.to ? 8 : -8) : 0;
-      const curve = wireCurve(a, b, shift);
-      const d = curve.d;
+      const d = wireCurve(a, b, wireBow(edge.from, edge.to));
       const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
       hit.setAttribute("d", d);
       hit.setAttribute("class", "wire-hit");
@@ -423,17 +427,16 @@
       path.addEventListener("click", cut);
       wiresEl.appendChild(hit);
       wiresEl.appendChild(path);
-      if (!link) addArrow(curve, false);
+      addArrow(path, link ? "link" : "");
     });
     if (wirePreview) {
       const a = nodeCenter(wirePreview.from);
       if (a) {
-        const curve = wireCurve(a, { x: wirePreview.x, y: wirePreview.y }, 0);
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", curve.d);
+        path.setAttribute("d", wireCurve(a, { x: wirePreview.x, y: wirePreview.y }, 0));
         path.setAttribute("class", "wire preview");
         wiresEl.appendChild(path);
-        addArrow(curve, false);
+        addArrow(path, "preview");
       }
     }
   }
@@ -777,11 +780,11 @@
 
   // Same curve as renderWires. Reversing a and b traces the same wire backwards.
   function curvePoint(a, b, u) {
-    const mid = (a.x + b.x) / 2;
+    const [c1, c2] = wireControls(a, b, a.id && b.id ? wireBow(a.id, b.id) : 0);
     const v = 1 - u;
     return {
-      x: v * v * v * a.x + 3 * v * v * u * mid + 3 * v * u * u * mid + u * u * u * b.x,
-      y: v * v * v * a.y + 3 * v * v * u * a.y + 3 * v * u * u * b.y + u * u * u * b.y,
+      x: v * v * v * a.x + 3 * v * v * u * c1.x + 3 * v * u * u * c2.x + u * u * u * b.x,
+      y: v * v * v * a.y + 3 * v * v * u * c1.y + 3 * v * u * u * c2.y + u * u * u * b.y,
     };
   }
 
@@ -810,7 +813,10 @@
     const start = performance.now();
     function frame(now) {
       if (gen !== packetGen || !dot.isConnected) return;
-      const points = path.map(nodeCenter);
+      const points = path.map((id) => {
+        const center = nodeCenter(id);
+        return center && { ...center, id };
+      });
       if (points.some((point) => !point)) {
         dot.remove();
         return;
@@ -1168,7 +1174,7 @@
       if (!desktop() && palette.hidden) mark(document.getElementById("palette-toggle"));
       else mark(paletteList.querySelector('[data-id="firewall"]'));
     }
-    if (step === "cut") mark(wiresEl.querySelector('.wire[data-from="ont"][data-to="web"], .wire[data-from="web"][data-to="ont"]'));
+    if (step === "cut") mark(wiresEl.querySelector('.wire[data-from="ont"][data-to="web"]'));
     if (step === "wireOnt") mark(document.querySelector('[data-port="ont"]'));
     if (step === "wireWeb") mark(document.querySelector('[data-port="firewall"]'));
     frameCoach(step);
