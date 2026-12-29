@@ -13,21 +13,21 @@
     <meta name="theme-color" content="#06070c" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/fonts.css?v=2" />
-    <link rel="stylesheet" href="/tools/tools.css?v=23" />
+    <link rel="stylesheet" href="/tools/tools.css?v=24" />
   </head>
   <body data-page="image">
     <div class="scanlines" aria-hidden="true"></div>
     <div class="grid-floor" aria-hidden="true"></div>
     <header class="site-header">
       <div class="status-bar">
-        <span class="status-dot"></span>
+        <span class="status-dot" aria-hidden="true"></span>
         <span>SYS.ONLINE</span>
-        <span>|</span>
+        <span class="divider" aria-hidden="true">|</span>
         <span id="clock">--:--:--</span>
-        <span>|</span>
+        <span class="divider" aria-hidden="true">|</span>
         <div class="lang-switch" role="group" data-i18n-attr="aria-label:nav.lang">
           <button type="button" class="lang-btn is-active" data-lang="zh" aria-pressed="true">中文</button>
-          /
+          <span class="lang-sep" aria-hidden="true">/</span>
           <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
         </div>
       </div>
