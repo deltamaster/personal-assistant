@@ -226,6 +226,10 @@ h1 {
   transition: transform 0.3s ease;
 }
 
+.grid.is-marquee .song {
+  text-align: center;
+}
+
 .singer {
   display: none;
 }
@@ -233,6 +237,7 @@ h1 {
 @media (hover: hover) and (pointer: fine) {
   .grid.is-marquee .song:hover {
     transform: scale(1.6);
+    transform-origin: var(--zoom-origin, 50%) center;
     z-index: 10;
   }
 }

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { adjustedLength, columnSpan, sortSongs, filterSongs } = require("./songs-logic");
+const { adjustedLength, columnSpan, sortSongs, filterSongs, zoomOriginX } = require("./songs-logic");
 
 test("adjustedLength counts non-ASCII as two", () => {
   assert.equal(adjustedLength("AB"), 2);
@@ -23,6 +23,17 @@ test("sortSongs orders by display width", () => {
 test("columnSpan grows with the title and caps at 8", () => {
   assert.equal(columnSpan("Hi"), 2);
   assert.equal(columnSpan("x".repeat(40)), 8);
+});
+
+test("zoomOriginX keeps a centered zoom inside the visible bounds", () => {
+  assert.equal(zoomOriginX(400, 100, 0, 1000, 1.6), 50);
+  const left = zoomOriginX(10, 100, 0, 1000, 1.6);
+  assert.ok(10 + left * (1 - 1.6) >= 0);
+  assert.ok(10 + left * (1 - 1.6) + 160 <= 1000);
+  const right = zoomOriginX(900, 100, 0, 1000, 1.6);
+  assert.ok(900 + right * (1 - 1.6) >= 0);
+  assert.ok(900 + right * (1 - 1.6) + 160 <= 1000);
+  assert.equal(zoomOriginX(0, 800, 0, 1000, 1.6), 400);
 });
 
 test("filterSongs matches name or singer and ignores case", () => {

@@ -19,6 +19,17 @@
     return songs.slice().sort((a, b) => adjustedLength(a.name) - adjustedLength(b.name));
   }
 
+  // Horizontal transform-origin, in px from the song's left edge, that keeps a
+  // centered zoom inside [boundLeft, boundRight]. Falls back to the center.
+  function zoomOriginX(left, width, boundLeft, boundRight, scale) {
+    const center = width / 2;
+    if (!(width > 0) || !(scale > 1)) return center;
+    const minOrigin = (left + width * scale - boundRight) / (scale - 1);
+    const maxOrigin = (left - boundLeft) / (scale - 1);
+    if (minOrigin > maxOrigin) return center;
+    return Math.min(Math.max(center, minOrigin), maxOrigin);
+  }
+
   function filterSongs(songs, query) {
     const q = String(query || "").trim().toLowerCase();
     if (!q) return songs;
@@ -29,5 +40,5 @@
     );
   }
 
-  return { adjustedLength, columnSpan, sortSongs, filterSongs };
+  return { adjustedLength, columnSpan, sortSongs, filterSongs, zoomOriginX };
 });
