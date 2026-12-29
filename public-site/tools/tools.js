@@ -129,4 +129,19 @@
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => setLang(btn.dataset.lang));
   });
+
+  document.querySelectorAll("main .panel").forEach((panel, index) => {
+    const heading = panel.querySelector(".panel-header h2");
+    if (!heading) return;
+    if (!heading.id) heading.id = `panel-heading-${index}`;
+    panel.querySelectorAll("textarea").forEach((area) => {
+      if (!area.labels?.length && !area.hasAttribute("aria-label")) {
+        area.setAttribute("aria-labelledby", heading.id);
+      }
+    });
+  });
+
+  document.querySelectorAll("#result-error, .status-pill.is-error").forEach((el) => {
+    el.setAttribute("role", "alert");
+  });
 })();

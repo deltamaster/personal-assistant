@@ -23,6 +23,7 @@ window.SITE_I18N = {
       heroName: "胡瀚森 ",
       nav: "主导航",
       lang: "语言",
+      skip: "跳到正文",
     },
     hero: {
       tag: "// 工程节点",
@@ -182,6 +183,7 @@ window.SITE_I18N = {
       heroName: "Hansen Hu ",
       nav: "Main navigation",
       lang: "Language",
+      skip: "Skip to content",
     },
     hero: {
       tag: "// ENGINEERING NODE",

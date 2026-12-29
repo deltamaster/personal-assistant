@@ -6,7 +6,7 @@ import { postNewVisit, visitCreateTemplateFromVisit } from "@/lib/visit-create-c
 import type { VisitCreateInput, VisitWithImages } from "@/lib/types/travel";
 
 const fieldInputClass =
-  "mt-0.5 w-full rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm text-[var(--foreground)]";
+  "mt-0.5 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-base text-[var(--foreground)]";
 
 function OptionalRating({
   value,
@@ -22,7 +22,7 @@ function OptionalRating({
 
   return (
     <div
-      className="flex items-center gap-0.5"
+      className="-mx-1 flex items-center"
       role="group"
       aria-label="Rating (optional)"
       onMouseLeave={() => setHover(null)}
@@ -36,8 +36,8 @@ function OptionalRating({
           aria-pressed={value === n}
           onMouseEnter={() => setHover(n)}
           onClick={() => onChange(value === n ? undefined : n)}
-          className={`text-lg leading-none transition-colors disabled:opacity-50 ${
-            n <= active ? "text-amber-400" : "text-[var(--border)] hover:text-amber-300"
+          className={`flex min-h-9 min-w-7 items-center justify-center text-xl leading-none transition-colors disabled:opacity-50 ${
+            n <= active ? "text-amber-400" : "text-[var(--border-strong)] hover:text-amber-300"
           }`}
         >
           ★
@@ -126,9 +126,9 @@ export function VisitInsertForm({
       className="rounded-lg border border-dashed border-[var(--accent)] bg-[var(--card)] p-3 shadow-sm"
       onClick={(e) => e.stopPropagation()}
     >
-      <p className="text-xs font-medium text-[var(--muted)]">New visit (copied from nearby)</p>
+      <p className="text-sm font-medium text-[var(--foreground)]">New visit (copied from nearby)</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
-        <label className="block text-xs text-[var(--muted)]">
+        <label className="block text-sm text-[var(--muted)]">
           Date *
           <input
             type="date"
@@ -139,7 +139,7 @@ export function VisitInsertForm({
             className={fieldInputClass}
           />
         </label>
-        <label className="block text-xs text-[var(--muted)]">
+        <label className="block text-sm text-[var(--muted)]">
           Type
           <select
             value={type}
@@ -154,7 +154,7 @@ export function VisitInsertForm({
             ))}
           </select>
         </label>
-        <label className="block text-xs text-[var(--muted)] sm:col-span-2">
+        <label className="block text-sm text-[var(--muted)] sm:col-span-2">
           Attraction *
           <input
             ref={attractionRef}
@@ -166,7 +166,7 @@ export function VisitInsertForm({
             className={fieldInputClass}
           />
         </label>
-        <label className="block text-xs text-[var(--muted)]">
+        <label className="block text-sm text-[var(--muted)]">
           City *
           <input
             type="text"
@@ -176,7 +176,7 @@ export function VisitInsertForm({
             className={fieldInputClass}
           />
         </label>
-        <label className="block text-xs text-[var(--muted)]">
+        <label className="block text-sm text-[var(--muted)]">
           Province *
           <input
             type="text"
@@ -186,7 +186,7 @@ export function VisitInsertForm({
             className={fieldInputClass}
           />
         </label>
-        <label className="block text-xs text-[var(--muted)]">
+        <label className="block text-sm text-[var(--muted)]">
           Country
           <input
             type="text"
@@ -196,13 +196,13 @@ export function VisitInsertForm({
             className={fieldInputClass}
           />
         </label>
-        <div className="block text-xs text-[var(--muted)]">
+        <div className="block text-sm text-[var(--muted)]">
           Rating
           <div className="mt-1">
             <OptionalRating value={rating} onChange={setRating} disabled={loading} />
           </div>
         </div>
-        <label className="block text-xs text-[var(--muted)] sm:col-span-2">
+        <label className="block text-sm text-[var(--muted)] sm:col-span-2">
           Thoughts
           <textarea
             value={thoughts}
@@ -212,7 +212,7 @@ export function VisitInsertForm({
             className={`${fieldInputClass} resize-y`}
           />
         </label>
-        <label className="block text-xs text-[var(--muted)] sm:col-span-2">
+        <label className="block text-sm text-[var(--muted)] sm:col-span-2">
           Highlights
           <textarea
             value={highlights}
@@ -222,7 +222,7 @@ export function VisitInsertForm({
             className={`${fieldInputClass} resize-y`}
           />
         </label>
-        <label className="block text-xs text-[var(--muted)] sm:col-span-2">
+        <label className="block text-sm text-[var(--muted)] sm:col-span-2">
           Tips
           <textarea
             value={tips}
@@ -233,12 +233,12 @@ export function VisitInsertForm({
           />
         </label>
       </div>
-      {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}
       <div className="mt-3 flex gap-2">
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+          className="rounded-lg min-h-10 bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
         >
           {loading ? "Saving…" : "Add"}
         </button>
@@ -246,7 +246,7 @@ export function VisitInsertForm({
           type="button"
           disabled={loading}
           onClick={onCancel}
-          className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--background)] disabled:opacity-50"
+          className="min-h-10 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--background)] disabled:opacity-50"
         >
           Cancel
         </button>

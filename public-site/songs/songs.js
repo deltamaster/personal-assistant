@@ -3,14 +3,35 @@
   const search = document.getElementById("song-search");
   const grid = document.getElementById("song-grid");
   const status = document.getElementById("song-status");
+  const stage = document.getElementById("song-stage");
+  const pause = document.getElementById("song-pause");
+  const count = document.getElementById("song-count");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let songs = [];
+  let paused = false;
+
+  function syncPlayback() {
+    grid.style.animationPlayState = paused || document.hidden ? "paused" : "running";
+    pause.textContent = paused ? "继续滚动" : "暂停滚动";
+    pause.classList.toggle("is-paused", paused);
+    const scrolling = grid.classList.contains("is-marquee") && !reduceMotion.matches;
+    stage.classList.toggle("is-scrolling", scrolling);
+    pause.hidden = !scrolling;
+  }
 
   function renderItem(song, copy) {
     const el = document.createElement("div");
-    el.className = "song";
+    el.className = copy ? "song song-copy" : "song";
     el.style.gridColumnEnd = "span " + logic.columnSpan(song.name);
     el.textContent = song.name;
     const singers = song.singers.join(", ");
+    if (singers) {
+      const singer = document.createElement("span");
+      singer.className = "singer";
+      singer.textContent = singers;
+      el.appendChild(singer);
+    }
+    if (copy) el.setAttribute("aria-hidden", "true");
     el.title = singers ? song.name + " — " + singers : song.name;
     el.dataset.songId = copy ? song.id + "-copy" : song.id;
     return el;
@@ -30,6 +51,9 @@
       grid.style.animation = "none";
       grid.style.transform = "none";
     }
+    stage.scrollTop = 0;
+    syncPlayback();
+    count.textContent = !songs.length ? "" : searching ? visible.length + " / " + songs.length + " 首" : songs.length + " 首";
     if (!songs.length) {
       status.hidden = false;
       status.textContent = "歌单还是空的";
@@ -37,7 +61,7 @@
     }
     if (!visible.length) {
       status.hidden = false;
-      status.textContent = "没有匹配的歌";
+      status.textContent = "没有匹配的歌，换个歌名或歌手试试";
       return;
     }
     status.hidden = true;
@@ -48,9 +72,12 @@
   }
 
   search.addEventListener("input", render);
-  document.addEventListener("visibilitychange", function () {
-    grid.style.animationPlayState = document.hidden ? "paused" : "running";
+  pause.addEventListener("click", function () {
+    paused = !paused;
+    syncPlayback();
   });
+  document.addEventListener("visibilitychange", syncPlayback);
+  if (reduceMotion.addEventListener) reduceMotion.addEventListener("change", syncPlayback);
 
   function fetchSongList(url) {
     return fetch(url, { cache: "no-store" }).then(function (res) {
@@ -87,6 +114,6 @@
     })
     .catch(function () {
       status.hidden = false;
-      status.textContent = "歌单加载失败";
+      status.textContent = "歌单加载失败，请刷新页面重试";
     });
 })();

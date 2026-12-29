@@ -99,10 +99,10 @@ export default function TravelPage() {
 
   return (
     <AuthGuard>
-      <div className="min-w-0 space-y-8">
-        <div className="flex min-w-0 flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0 space-y-6">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Travel Log</h1>
+            <h1 className="page-title">Travel Log</h1>
             <p className="mt-1 text-[var(--muted)]">
               Visits, photos, flights, and rail journeys
             </p>
@@ -112,7 +112,7 @@ export default function TravelPage() {
 
         {!loading && !error && (
           <div className="space-y-2">
-            <label className="block w-full max-w-md">
+            <label className="block w-full max-w-xl">
               <span className="sr-only">Search visits</span>
               <input
                 type="search"
@@ -123,7 +123,7 @@ export default function TravelPage() {
               />
             </label>
             {isSearching && (
-              <p className="text-sm text-[var(--muted)]">
+              <p role="status" className="text-sm text-[var(--muted)]">
                 {filteredVisits.length} visit{filteredVisits.length === 1 ? "" : "s"} matching
                 &ldquo;{searchQuery.trim()}&rdquo;
               </p>
@@ -131,9 +131,9 @@ export default function TravelPage() {
           </div>
         )}
 
-        {loading && <p className="text-[var(--muted)]">Loading…</p>}
+        {loading && <p role="status" className="text-[var(--muted)]">Loading…</p>}
         {error && (
-          <div className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
+          <div role="alert" className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
             {error}
           </div>
         )}

@@ -4,17 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#06070c" />
     <title>404 · 页面未找到 | Hansen Hu</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/fonts/fonts.css?v=1" />
+    <link rel="stylesheet" href="/styles.css?v=10" />
   </head>
   <body>
-    <main style="min-height: 80vh; display: grid; place-items: center; text-align: center; padding: 2rem;">
-      <div>
-        <p style="color: var(--magenta); letter-spacing: 0.2em;">ERROR 404</p>
-        <h1 style="font-family: var(--font-display); font-size: 2rem;">SIGNAL LOST</h1>
-        <p style="color: var(--muted);">请求的节点不存在。</p>
-        <p style="margin-top: 1.5rem;"><a href="/">← 返回主页</a></p>
+    <div class="scanlines" aria-hidden="true"></div>
+    <div class="grid-floor" aria-hidden="true"></div>
+    <main class="not-found">
+      <div class="panel">
+        <p class="hero-tag">// ERROR 404</p>
+        <h1>SIGNAL LOST</h1>
+        <p class="not-found-text">请求的节点不存在。检查一下网址，或者从下面的入口继续。</p>
+        <div class="not-found-actions">
+          <a class="primary" href="/">返回主页</a>
+          <a href="/tools/">打开工具箱</a>
+        </div>
       </div>
     </main>
     <footer class="site-footer">

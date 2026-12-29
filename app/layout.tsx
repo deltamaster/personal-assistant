@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import { ClientProviders } from "@/components/client-providers";
 import "./globals.css";
 
@@ -10,7 +11,27 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  themeColor: "#0b1117",
 };
+
+const sans = localFont({
+  src: [
+    { path: "./fonts/fira-sans-400.woff2", weight: "400" },
+    { path: "./fonts/fira-sans-500.woff2", weight: "500" },
+    { path: "./fonts/fira-sans-600.woff2", weight: "600" },
+    { path: "./fonts/fira-sans-700.woff2", weight: "700" },
+  ],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const mono = localFont({
+  src: "./fonts/fira-code.woff2",
+  weight: "400 600",
+  variable: "--font-mono",
+  display: "swap",
+  preload: false,
+});
 
 const isApiBuild = process.env.BUILD_TARGET === "api";
 
@@ -27,7 +48,7 @@ const TRAILING_SLASH_BOOTSTRAP = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
         {!isApiBuild && (
           <script dangerouslySetInnerHTML={{ __html: TRAILING_SLASH_BOOTSTRAP }} />

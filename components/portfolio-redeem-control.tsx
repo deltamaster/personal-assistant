@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { ModalDialog } from "@/components/modal-dialog";
 import type { Holding } from "@/lib/types/portfolio";
 import {
   canRedeemImmediately,
@@ -94,19 +95,19 @@ export function RedeemHoldingButton({
           setError(null);
           setOpen(true);
         }}
-        className="shrink-0 rounded-md border border-[var(--border)] px-2 py-1 text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50"
+        aria-label={`Redeem ${holding.name}`}
+        className="min-h-10 shrink-0 rounded-md border border-[var(--border)] px-3 text-sm md:min-h-8 md:px-2.5 md:text-xs text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--foreground)] disabled:opacity-50"
       >
         Redeem
       </button>
 
       {open && mounted &&
         createPortal(
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-            role="dialog"
-            aria-modal="true"
+          <ModalDialog
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 outline-none"
             aria-labelledby={`redeem-title-${holding.holding_id}`}
             onClick={() => !busy && setOpen(false)}
+            onDismiss={() => !busy && setOpen(false)}
           >
             <div
               className="box-border w-full min-w-0 max-w-md rounded-xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-xl"
@@ -140,7 +141,7 @@ export function RedeemHoldingButton({
                         type="date"
                         value={redeemAt}
                         onChange={(e) => setRedeemAt(e.target.value)}
-                        className="date-field-input rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 [color-scheme:dark]"
+                        className="date-field-input rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--foreground)] [color-scheme:dark]"
                       />
                     </div>
                   </label>
@@ -158,7 +159,7 @@ export function RedeemHoldingButton({
                   type="button"
                   disabled={busy}
                   onClick={() => setOpen(false)}
-                  className="rounded-md px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)]"
+                  className="min-h-10 rounded-md border border-[var(--border)] px-3 py-1.5 text-sm text-[var(--muted)] hover:text-[var(--foreground)] disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -167,7 +168,7 @@ export function RedeemHoldingButton({
                     type="button"
                     disabled={busy}
                     onClick={() => void submitImmediate()}
-                    className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                    className="rounded-md min-h-10 bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
                   >
                     {busy ? "Redeeming…" : "Redeem now"}
                   </button>
@@ -176,14 +177,14 @@ export function RedeemHoldingButton({
                     type="button"
                     disabled={busy || !redeemAt}
                     onClick={() => void submitSchedule()}
-                    className="rounded-md bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+                    className="rounded-md min-h-10 bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
                   >
                     {busy ? "Saving…" : "Schedule redemption"}
                   </button>
                 )}
               </div>
             </div>
-          </div>,
+          </ModalDialog>,
           document.body
         )}
     </>

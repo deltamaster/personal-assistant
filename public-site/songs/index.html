@@ -9,29 +9,38 @@
     <link rel="canonical" href="https://www.huhansen.cn/songs/" />
     <meta name="theme-color" content="#000000" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/songs/songs.css" />
+    <link rel="stylesheet" href="/songs/songs.css?v=2" />
   </head>
   <body>
     <header class="top">
-      <a class="home" href="/">huhansen.cn</a>
-      <h1>认真的小影歌单</h1>
+      <div class="top-row">
+        <h1>认真的小影歌单</h1>
+        <a class="home" href="/">huhansen.cn</a>
+      </div>
+      <div class="toolbar">
+        <label class="search-field" for="song-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+          <input
+            id="song-search"
+            class="search"
+            type="search"
+            placeholder="搜索歌名或歌手"
+            autocomplete="off"
+            enterkeyhint="search"
+            aria-label="搜索歌名或歌手"
+          />
+        </label>
+        <button type="button" id="song-pause" class="pause" aria-controls="song-grid" hidden>暂停滚动</button>
+        <p id="song-count" class="count" aria-live="polite"></p>
+      </div>
     </header>
     <main class="page">
-      <input
-        id="song-search"
-        class="search"
-        type="search"
-        placeholder="搜索歌名或歌手"
-        autocomplete="off"
-        enterkeyhint="search"
-        aria-label="搜索歌名或歌手"
-      />
-      <p id="song-status" class="status">加载中…</p>
-      <div class="stage">
+      <p id="song-status" class="status" role="status">加载中…</p>
+      <div class="stage" id="song-stage">
         <div id="song-grid" class="grid"></div>
       </div>
     </main>
     <script src="/songs/songs-logic.js"></script>
-    <script src="/songs/songs.js"></script>
+    <script src="/songs/songs.js?v=2"></script>
   </body>
 </html>

@@ -142,7 +142,42 @@
     }
   });
 
+  initSectionNav();
   initScrollReveal();
+
+  function initSectionNav() {
+    const links = [...document.querySelectorAll('.nav a[href^="#"]')];
+    const sections = [...document.querySelectorAll(".main-content > section[id]")];
+    if (!links.length || !sections.length) return;
+    const header = document.querySelector(".site-header");
+    let ticking = false;
+
+    function update() {
+      ticking = false;
+      const line = (header ? header.getBoundingClientRect().bottom : 0) + window.innerHeight * 0.25;
+      let current = null;
+      sections.forEach((section) => {
+        if (section.getBoundingClientRect().top <= line) current = section.id;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        current = sections[sections.length - 1].id;
+      }
+      links.forEach((link) => {
+        if (current && link.getAttribute("href") === `#${current}`) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      });
+    }
+
+    function schedule() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+  }
 
   function initScrollReveal() {
     const root = document.documentElement;
@@ -162,7 +197,7 @@
     document.querySelectorAll(".skill-grid, .link-grid, .timeline, .life-stats").forEach((group) => {
       [...group.children].forEach((child, index) => {
         if (!child.classList.contains("reveal")) return;
-        child.style.setProperty("--reveal-delay", `${Math.min(index, 7) * 80}ms`);
+        child.style.setProperty("--reveal-delay", `${Math.min(index, 5) * 50}ms`);
       });
     });
 
@@ -219,6 +254,15 @@
     targets.forEach((el) => {
       if (el.classList.contains("site-footer")) footerObserver.observe(el);
       else observer.observe(el);
+    });
+
+    document.addEventListener("focusin", (event) => {
+      let el = event.target instanceof Element ? event.target.closest(".reveal") : null;
+      while (el) {
+        reveal(el);
+        observer.unobserve(el);
+        el = el.parentElement ? el.parentElement.closest(".reveal") : null;
+      }
     });
 
     window.addEventListener("scroll", revealFooterIfVisible, { passive: true });
