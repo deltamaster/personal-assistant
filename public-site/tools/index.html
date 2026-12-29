@@ -10,15 +10,10 @@
     />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://www.huhansen.cn/tools/" />
-    <meta name="theme-color" content="#050508" />
+    <meta name="theme-color" content="#06070c" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/tools/tools.css?v=19" />
+    <link rel="stylesheet" href="/fonts/fonts.css?v=1" />
+    <link rel="stylesheet" href="/tools/tools.css?v=20" />
   </head>
   <body data-page="hub">
     <div class="scanlines" aria-hidden="true"></div>
@@ -52,51 +47,61 @@
       </div>
       <div class="tool-grid">
         <a class="tool-card" href="/tools/x509/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
           <h2 data-i18n="hub.x509Title">X.509 证书解析</h2>
           <p data-i18n="hub.x509Desc">粘贴 PEM 或打开证书文件，查看主题、颁发者、有效期、SAN、密钥用法和指纹。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/image/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg></span>
           <h2 data-i18n="hub.imageTitle">图片裁切压缩</h2>
           <p data-i18n="hub.imageDesc">裁切画面、限制边长，并按质量导出 JPEG / WebP / PNG。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/jwt/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg></span>
           <h2 data-i18n="hub.jwtTitle">JWT 解码</h2>
           <p data-i18n="hub.jwtDesc">解码 Header 与 Payload，查看算法、签发时间和过期状态。不校验签名。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/base64/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg></span>
           <h2 data-i18n="hub.base64Title">Base64 编解码</h2>
           <p data-i18n="hub.base64Desc">文本或文件的 Base64 / Base64URL 编码与解码。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/hash/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h15M4 15h15M10 3L8 21M16 3l-2 18"/></svg></span>
           <h2 data-i18n="hub.hashTitle">哈希计算</h2>
           <p data-i18n="hub.hashDesc">对文本或文件计算 MD5、SHA-1、SHA-256、SHA-384、SHA-512。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/url/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span>
           <h2 data-i18n="hub.urlTitle">URL 编解码</h2>
           <p data-i18n="hub.urlDesc">百分号编码查询参数、完整 URI，或按表单规则处理空格。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/json/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3c-2 0-3 1-3 3v3c0 1.5-1 3-2 3 1 0 2 1.5 2 3v3c0 2 1 3 3 3M16 3c2 0 3 1 3 3v3c0 1.5 1 3 2 3-1 0-2 1.5-2 3v3c0 2-1 3-3 3"/></svg></span>
           <h2 data-i18n="hub.jsonTitle">JSON 工具</h2>
           <p data-i18n="hub.jsonDesc">格式化、压缩、校验 JSON，并用常用 jq 表达式提取字段。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/time/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           <h2 data-i18n="hub.timeTitle">时间工具</h2>
           <p data-i18n="hub.timeDesc">在 Unix 时间戳、ISO 时间和指定时区之间转换。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/qr/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v1M14 21h1M18 18h3v3h-3z"/></svg></span>
           <h2 data-i18n="hub.qrTitle">二维码生成</h2>
           <p data-i18n="hub.qrDesc">把文本或链接生成二维码，并下载 PNG。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
         </a>
         <a class="tool-card" href="/tools/cidr/">
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="5"/><rect x="3" y="16" width="6" height="5"/><rect x="15" y="16" width="6" height="5"/><path d="M12 8v4M6 16v-4h12v4"/></svg></span>
           <h2 data-i18n="hub.cidrTitle">CIDR 子网计算</h2>
           <p data-i18n="hub.cidrDesc">查看 IPv4 网段，并在表格里拆分或合并子网。</p>
           <span class="tool-open" data-i18n="hub.open">打开工具</span>
@@ -112,6 +117,6 @@
       </p>
     </footer>
     <script src="/tools/i18n.js?v=9"></script>
-    <script src="/tools/tools.js?v=5"></script>
+    <script src="/tools/tools.js?v=6"></script>
   </body>
 </html>
