@@ -63,7 +63,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: var(--header-height);
+  scroll-padding-top: calc(var(--header-height) + 1rem);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -1161,6 +1161,23 @@ button.link-card-trigger {
   line-height: 1.5;
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+#contact .link-card:not(.link-card--wechat),
+#contact .link-card-trigger {
+  row-gap: 0.6rem;
+}
+
+#contact .link-icon {
+  grid-row: auto;
+}
+
+#contact .link-title {
+  align-self: center;
+}
+
+#contact .link-desc {
+  grid-column: 1 / -1;
 }
 
 .site-footer {
