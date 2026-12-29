@@ -29,7 +29,7 @@
     sans-serif;
   --font-display: "Orbitron", var(--font-cjk-sans);
   --font-mono-latin: "Share Tech Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas;
-  --font-body: "IBM Plex Sans", var(--font-cjk-sans);
+  --font-body: "Chakra Petch", var(--font-cjk-sans);
   --font-ui-mono: var(--font-mono-latin), var(--font-cjk-sans), sans-serif;
   --text-xs: 0.78rem;
   --text-sm: 0.875rem;

@@ -15,7 +15,7 @@
   --bad: #ff5d7a;
   --font-cjk: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC", sans-serif;
   --font-display: "Orbitron", var(--font-cjk);
-  --font-body: "IBM Plex Sans", var(--font-cjk), sans-serif;
+  --font-body: "Chakra Petch", var(--font-cjk), sans-serif;
   --font-mono: "Share Tech Mono", Consolas, var(--font-cjk), sans-serif;
 }
 
