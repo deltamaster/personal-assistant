@@ -31,6 +31,7 @@
   --font-mono-latin: "Share Tech Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas;
   --font-body: "Chakra Petch", var(--font-cjk-sans);
   --font-ui-mono: var(--font-mono-latin), var(--font-cjk-sans), sans-serif;
+  --font-data-mono: "Kode Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, var(--font-cjk-sans), sans-serif;
   --text-xs: 0.78rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
@@ -500,7 +501,7 @@ select:focus-visible {
 textarea,
 input[type="text"],
 input[type="number"] {
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
 }
 
 textarea::placeholder,
@@ -799,7 +800,7 @@ button:active:not(:disabled),
 }
 
 .mono {
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
 }
 
 .stage-wrap {
@@ -868,7 +869,7 @@ button:active:not(:disabled),
   display: block;
   margin-top: 0.15rem;
   color: var(--yellow);
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
   font-size: var(--text-base);
   font-weight: 400;
 }
@@ -1058,7 +1059,7 @@ textarea.output {
 
 .subnet-card-title {
   margin: 0 0 0.5rem;
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
   color: var(--cyan);
 }
 
