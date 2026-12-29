@@ -3,22 +3,78 @@
 @tailwind utilities;
 
 :root {
-  --background: #0f1419;
-  --foreground: #e7e9ea;
-  --card: #1a1f26;
-  --border: #2f3336;
-  --accent: #1d9bf0;
-  --muted: #71767b;
+  color-scheme: dark;
+  --background: #0b1117;
+  --foreground: #e6edf3;
+  --card: #121a22;
+  --card-raised: #19232d;
+  --border: #2a3846;
+  --border-strong: #586a7c;
+  --accent: #4fd1c5;
+  --accent-strong: #7be0d6;
+  --on-accent: #052421;
+  --accent-soft: rgba(79, 209, 197, 0.12);
+  --muted: #a3b1bf;
+  --danger: #f87171;
+  --duration-state: 160ms;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-bottom: 5rem;
+}
+
+@media (min-width: 768px) {
+  html {
+    scroll-padding-top: 5rem;
+    scroll-padding-bottom: 0;
+  }
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans, system-ui), "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui,
+    -apple-system, sans-serif;
+  line-height: 1.55;
+  -webkit-tap-highlight-color: rgba(79, 209, 197, 0.16);
+}
+
+::selection {
+  background: rgba(79, 209, 197, 0.3);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #8a99a9;
+    opacity: 1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
 }
 
 /* Beat Tailwind text-sm on form controls — iOS Safari zooms when font-size < 16px. */
@@ -26,6 +82,87 @@ input,
 select,
 textarea {
   font-size: 16px !important;
+}
+
+/* Text fields get a clearer boundary than the surrounding panels. */
+:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea):is(
+    [class*="border-[var(--border)]"]
+  ) {
+  border-color: var(--border-strong);
+  transition: border-color var(--duration-state) ease;
+}
+
+:is(input, select, textarea)[class*="border-[var(--border)]"]:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.bg-\[var\(--accent\)\]:is(button, a) {
+  transition: background-color var(--duration-state) ease, opacity var(--duration-state) ease;
+}
+
+.bg-\[var\(--accent\)\]:is(button, a):hover:not(:disabled) {
+  background-color: var(--accent-strong);
+}
+
+button[class*="border-[var(--border)]"] {
+  transition: background-color var(--duration-state) ease, border-color var(--duration-state) ease,
+    color var(--duration-state) ease;
+}
+
+button[class*="border-[var(--border)]"]:hover:not(:disabled) {
+  background-color: var(--card-raised);
+}
+
+button:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 60;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.tabular-nums {
+  font-feature-settings: "tnum";
+}
+
+.page-title {
+  font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.1rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.stat-value {
+  font-family: var(--font-mono, ui-monospace), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Reduced-motion and touch friendliness */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], .bg-transparent),
+  select {
+    min-height: 2.75rem;
+  }
+
+  .photo-remove {
+    opacity: 1;
+  }
 }
 
 /* WebKit date inputs ignore width:100% unless the parent is a minmax(0,1fr) grid cell. */
@@ -50,5 +187,16 @@ input[type="date"] {
     -webkit-appearance: none;
     appearance: none;
     min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

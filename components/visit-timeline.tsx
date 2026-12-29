@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ModalDialog } from "@/components/modal-dialog";
 import { VisitInsertForm } from "@/components/visit-insert-form";
 import type { VisitInsertPosition } from "@/lib/visit-create-client";
 import type { VisitImage, VisitWithImages } from "@/lib/types/travel";
@@ -28,7 +29,7 @@ function QuickRating({
 
   return (
     <div
-      className="flex items-center gap-0.5"
+      className="-mx-1 flex items-center"
       role="group"
       aria-label={`Rate ${visitId}`}
       onMouseLeave={() => setHover(null)}
@@ -42,8 +43,8 @@ function QuickRating({
           aria-pressed={current === value}
           onMouseEnter={() => setHover(value)}
           onClick={() => onRate(value)}
-          className={`text-lg leading-none transition-colors disabled:opacity-50 ${
-            value <= active ? "text-amber-400" : "text-[var(--border)] hover:text-amber-300"
+          className={`flex min-h-9 min-w-7 items-center justify-center text-xl leading-none transition-colors disabled:opacity-50 ${
+            value <= active ? "text-amber-400" : "text-[var(--border-strong)] hover:text-amber-300"
           }`}
         >
           ★
@@ -120,7 +121,7 @@ type VisitPatch = {
 };
 
 const fieldInputClass =
-  "rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1 text-sm";
+  "rounded-md border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-base text-[var(--foreground)]";
 
 function EditPencilButton({
   label,
@@ -137,9 +138,10 @@ function EditPencilButton({
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="rounded p-0.5 text-[var(--muted)] hover:bg-[var(--background)] hover:text-[var(--foreground)] disabled:opacity-40"
+      title={label}
+      className="flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:bg-[var(--card-raised)] hover:text-[var(--foreground)] disabled:opacity-40"
     >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
         <path d="M12 20h9" />
         <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
       </svg>
@@ -382,10 +384,10 @@ function VisitCard({
   return (
     <article className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 [content-visibility:auto] [contain-intrinsic-size:auto_12rem]">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-60">
           {editing ? (
             <div className="space-y-3">
-              <label className="block text-xs text-[var(--muted)]">
+              <label className="block text-sm text-[var(--muted)]">
                 Date
                 <input
                   type="date"
@@ -395,7 +397,7 @@ function VisitCard({
                   className={`${fieldInputClass} mt-0.5 block w-full max-w-[11rem]`}
                 />
               </label>
-              <label className="block text-xs text-[var(--muted)]">
+              <label className="block text-sm text-[var(--muted)]">
                 Name
                 <input
                   ref={attractionInputRef}
@@ -407,7 +409,7 @@ function VisitCard({
                 />
               </label>
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block text-xs text-[var(--muted)]">
+                <label className="block text-sm text-[var(--muted)]">
                   City
                   <input
                     type="text"
@@ -417,7 +419,7 @@ function VisitCard({
                     className={`${fieldInputClass} mt-0.5 block w-full`}
                   />
                 </label>
-                <label className="block text-xs text-[var(--muted)]">
+                <label className="block text-sm text-[var(--muted)]">
                   Province
                   <input
                     type="text"
@@ -428,7 +430,7 @@ function VisitCard({
                   />
                 </label>
               </div>
-              <label className="block text-xs text-[var(--muted)]">
+              <label className="block text-sm text-[var(--muted)]">
                 Description
                 <textarea
                   value={thoughts}
@@ -439,7 +441,7 @@ function VisitCard({
                   className={`${fieldInputClass} mt-0.5 w-full resize-y`}
                 />
               </label>
-              <label className="block text-xs text-[var(--muted)]">
+              <label className="block text-sm text-[var(--muted)]">
                 Highlights
                 <textarea
                   value={highlights}
@@ -455,7 +457,7 @@ function VisitCard({
                   type="button"
                   disabled={saving}
                   onClick={() => void saveEdit()}
-                  className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                  className="rounded-lg min-h-10 bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
                 >
                   {saving ? "Saving…" : "Save"}
                 </button>
@@ -463,7 +465,7 @@ function VisitCard({
                   type="button"
                   disabled={saving}
                   onClick={cancelEdit}
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--background)] disabled:opacity-50"
+                  className="min-h-10 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--background)] disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -471,9 +473,9 @@ function VisitCard({
             </div>
           ) : (
             <>
-              <p className="text-xs text-[var(--muted)]">{visit.date}</p>
-              <div className="mt-1 flex items-center gap-1.5">
-                <h3 className="font-semibold">{visit.attraction}</h3>
+              <p className="font-mono text-xs tabular-nums text-[var(--muted)]">{visit.date}</p>
+              <div className="mt-0.5 flex items-center gap-1">
+                <h3 className="min-w-0 break-words text-lg font-semibold">{visit.attraction}</h3>
                 <EditPencilButton
                   label="Edit visit"
                   disabled={saving}
@@ -485,7 +487,7 @@ function VisitCard({
               )}
               <p className="mt-1 text-sm text-[var(--muted)]">{location}</p>
               {visit.thoughts && (
-                <p className="mt-2 text-sm text-[var(--muted)]">{visit.thoughts}</p>
+                <p className="mt-2 max-w-prose text-sm text-[var(--foreground)]">{visit.thoughts}</p>
               )}
               {visit.highlights && (
                 <p className="mt-2 text-sm">
@@ -496,8 +498,8 @@ function VisitCard({
             </>
           )}
         </div>
-        <div className="flex flex-col items-end gap-2 text-sm">
-          <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-sm sm:flex-col sm:items-end sm:gap-1">
+          <span className="rounded-full bg-[var(--card-raised)] px-2.5 py-0.5 text-xs text-[var(--foreground)]">
             {visit.type}
           </span>
           <QuickRating
@@ -517,7 +519,7 @@ function VisitCard({
       )}
 
       {images.length > 0 && (
-        <div className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr))]">
+        <div className="mt-4 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))]">
           {images.map((image) =>
             image.oss_url ? (
               <div
@@ -527,7 +529,7 @@ function VisitCard({
                 <button
                   type="button"
                   onClick={() => setExpandedPhoto(image.oss_url)}
-                  className="block h-full w-full"
+                  className="block h-full w-full focus-visible:outline-offset-[-2px]"
                   aria-label="View photo"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -545,10 +547,10 @@ function VisitCard({
                   disabled={deletingId === image.image_id}
                   aria-label="Delete photo"
                   title="Delete photo"
-                  className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity hover:bg-red-600 focus:opacity-100 group-hover:opacity-100 disabled:opacity-50"
+                  className="photo-remove absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity hover:bg-red-600 focus:opacity-100 group-hover:opacity-100 disabled:opacity-50"
                 >
                   {deletingId === image.image_id ? (
-                    <span className="text-[10px]">…</span>
+                    <span className="text-xs">…</span>
                   ) : (
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
                       <path d="M18 6 6 18M6 6l12 12" />
@@ -568,7 +570,7 @@ function VisitCard({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <input
           ref={fileInputRef}
           type="file"
@@ -581,7 +583,7 @@ function VisitCard({
           type="button"
           disabled={uploading || deletingVisit}
           onClick={() => fileInputRef.current?.click()}
-          className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--background)] disabled:opacity-50"
+          className="min-h-10 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--background)] disabled:opacity-50"
         >
           {uploading ? "Uploading…" : "Add photos"}
         </button>
@@ -589,14 +591,14 @@ function VisitCard({
           type="button"
           disabled={saving || uploading || deletingVisit}
           onClick={() => void handleDeleteVisit()}
-          className="rounded-lg border border-red-900/60 px-3 py-1.5 text-sm text-red-400 hover:bg-red-950/30 disabled:opacity-50"
+          className="ml-auto min-h-10 rounded-lg border border-red-900 transition-colors hover:bg-red-950/40 px-3 py-1.5 text-sm text-red-300 disabled:opacity-50"
         >
           {deletingVisit ? "Deleting…" : "Delete visit"}
         </button>
         {saving && <span className="text-xs text-[var(--muted)]">Saving…</span>}
       </div>
 
-      {saveError && <p className="mt-2 text-sm text-red-400">{saveError}</p>}
+      {saveError && <p role="alert" className="mt-2 text-sm text-red-400">{saveError}</p>}
 
       {expandedPhoto &&
         typeof document !== "undefined" &&
@@ -604,20 +606,30 @@ function VisitCard({
         // containment), which would otherwise make `position: fixed` resolve
         // against the card instead of the viewport, shrinking the lightbox.
         createPortal(
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
+          <ModalDialog
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 outline-none"
             onClick={() => setExpandedPhoto(null)}
-            role="dialog"
-            aria-modal="true"
+            onDismiss={() => setExpandedPhoto(null)}
+            aria-label={visit.attraction}
           >
+            <button
+              type="button"
+              aria-label="Close photo"
+              onClick={() => setExpandedPhoto(null)}
+              className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-black/70 text-white hover:bg-white/20"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={expandedPhoto}
-              alt=""
+              alt={visit.attraction}
               className="max-h-[90vh] max-w-full rounded-lg object-contain"
               onClick={(e) => e.stopPropagation()}
             />
-          </div>,
+          </ModalDialog>,
           document.body
         )}
     </article>
@@ -637,7 +649,7 @@ function VisitInsertButton({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] shadow-sm transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--card)] text-[var(--muted)] shadow-sm transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)]"
     >
       <svg
         width="14"
@@ -689,7 +701,7 @@ function VisitTimelineRow({
     ? "flex"
     : insertSlot
       ? "hidden"
-      : "hidden group-hover/row:flex";
+      : "flex opacity-0 transition-opacity [&_button]:pointer-events-none group-hover/row:opacity-100 group-hover/row:[&_button]:pointer-events-auto group-has-[:focus-visible]/row:opacity-100 group-has-[:focus-visible]/row:[&_button]:pointer-events-auto";
 
   function handleRowClick(e: React.MouseEvent) {
     const el = e.target as HTMLElement;
@@ -703,7 +715,7 @@ function VisitTimelineRow({
       className={
         rowExpanded
           ? "group/row relative py-3 transition-[padding] duration-150"
-          : "group/row relative py-0 transition-[padding] duration-150 group-hover/row:py-3"
+          : "group/row relative py-0 transition-[padding] duration-150 group-hover/row:py-3 group-has-[:focus-visible]/row:py-3"
       }
       onClick={handleRowClick}
     >
@@ -818,7 +830,7 @@ export function VisitTimeline({
   }, [visits]);
 
   if (visits.length === 0) {
-    return <p className="text-[var(--muted)]">No visits recorded yet.</p>;
+    return <p className="text-[var(--muted)]">No visits recorded yet. Use Add visit to log the first one.</p>;
   }
 
   function handleRowActivate(visitId: string) {
@@ -845,8 +857,8 @@ export function VisitTimeline({
     <div className="space-y-8">
       {grouped.map(([year, yearVisits]) => (
         <section key={year}>
-          <h2 className="mb-4 text-lg font-semibold">{year}</h2>
-          <div className="space-y-4 border-l border-[var(--border)] pl-4 sm:pl-6">
+          <h3 className="stat-value mb-3 text-lg font-semibold text-[var(--accent)]">{year}</h3>
+          <div className="space-y-4 border-l-2 border-[var(--border)] pl-3 sm:pl-6">
             {yearVisits.map((visit) => (
               <VisitTimelineRow
                 key={visit.visit_id}

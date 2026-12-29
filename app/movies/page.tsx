@@ -47,18 +47,18 @@ export default function MoviesPage() {
 
   return (
     <AuthGuard>
-      <div className="min-w-0 space-y-8">
+      <div className="min-w-0 space-y-6">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">Cinema Room</h1>
+            <h1 className="page-title">Cinema Room</h1>
             <p className="mt-1 text-[var(--muted)]">Your watched movies log</p>
           </div>
           <AddMovieForm onAdded={refresh} />
         </div>
 
-        {loading && <p className="text-[var(--muted)]">Loading…</p>}
+        {loading && <p role="status" className="text-[var(--muted)]">Loading…</p>}
         {error && (
-          <div className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
+          <div role="alert" className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
             {error}
           </div>
         )}
@@ -76,14 +76,14 @@ export default function MoviesPage() {
         {stats && <MovieStatsPanel stats={stats} />}
 
         {!loading && movies.length === 0 && !error && (
-          <p className="text-[var(--muted)]">No movies yet. Add your first one above.</p>
+          <p className="text-[var(--muted)]">No movies yet. Use Add movie to log the first one.</p>
         )}
 
         {!loading && movies.length > 0 && filteredMovies.length === 0 && (
           <p className="text-[var(--muted)]">No movies match your search or filters.</p>
         )}
 
-        <div className="grid min-w-0 grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {filteredMovies.map((movie) => (
             <MovieCard key={movie.douban_subject_id} movie={movie} />
           ))}

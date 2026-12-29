@@ -24,10 +24,10 @@ export function TravelStatsPanel({ stats }: { stats: TravelStats }) {
   const maxTrainCount = Math.max(...topTrainTypes.map((t) => t.count), 1);
 
   return (
-    <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4 [&>*]:min-w-0">
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <p className="text-sm text-[var(--muted)]">Places visited</p>
-        <p className="mt-1 text-3xl font-bold">{stats.visits.total}</p>
+        <p className="stat-value mt-1 text-2xl font-semibold sm:text-3xl">{stats.visits.total}</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
           {stats.visits.provinces} provinces · {stats.visits.cities} cities ·{" "}
           {stats.visits.countries}{" "}
@@ -37,7 +37,7 @@ export function TravelStatsPanel({ stats }: { stats: TravelStats }) {
 
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <p className="text-sm text-[var(--muted)]">Flights</p>
-        <p className="mt-1 text-3xl font-bold">{stats.flights.total}</p>
+        <p className="stat-value mt-1 text-2xl font-semibold sm:text-3xl">{stats.flights.total}</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
           {formatKm(stats.flights.totalDistanceKm)} flown
         </p>
@@ -45,7 +45,7 @@ export function TravelStatsPanel({ stats }: { stats: TravelStats }) {
 
       <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <p className="text-sm text-[var(--muted)]">Trains</p>
-        <p className="mt-1 text-3xl font-bold">{stats.trains.total}</p>
+        <p className="stat-value mt-1 text-2xl font-semibold sm:text-3xl">{stats.trains.total}</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
           {formatDuration(stats.trains.totalDurationMinutes)} on rail
         </p>
@@ -58,31 +58,33 @@ export function TravelStatsPanel({ stats }: { stats: TravelStats }) {
         ) : (
           <ul className="mt-3 space-y-1.5">
             {stats.visits.byType.slice(0, 5).map(({ type, count }) => (
-              <li key={type} className="flex justify-between text-sm">
+              <li key={type} className="flex justify-between gap-2 text-sm">
                 <span>{type}</span>
-                <span className="text-[var(--muted)]">{count}</span>
+                <span className="tabular-nums text-[var(--muted)]">{count}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:col-span-2">
-        <h3 className="mb-3 text-sm font-medium text-[var(--muted)]">Top airlines by distance</h3>
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 col-span-2">
+        <h2 className="mb-3 text-sm font-medium text-[var(--muted)]">Top airlines by distance</h2>
         {topAirlines.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">No flights yet</p>
         ) : (
           <ul className="space-y-2">
             {topAirlines.map(({ airline, count, distanceKm }) => (
               <li key={airline} className="flex items-center gap-3 text-sm">
-                <span className="w-28 shrink-0 truncate">{airline}</span>
+                <span className="w-24 shrink-0 truncate sm:w-28" title={airline}>
+                  {airline}
+                </span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--border)]">
                   <div
                     className="h-full rounded-full bg-[var(--accent)]"
                     style={{ width: `${(distanceKm / maxAirlineKm) * 100}%` }}
                   />
                 </div>
-                <span className="w-28 shrink-0 text-right text-[var(--muted)]">
+                <span className="w-28 shrink-0 text-right tabular-nums text-[var(--muted)]">
                   {formatKm(distanceKm)} · {count}
                 </span>
               </li>
@@ -91,22 +93,24 @@ export function TravelStatsPanel({ stats }: { stats: TravelStats }) {
         )}
       </div>
 
-      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:col-span-2">
-        <h3 className="mb-3 text-sm font-medium text-[var(--muted)]">Rail by train type</h3>
+      <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 col-span-2">
+        <h2 className="mb-3 text-sm font-medium text-[var(--muted)]">Rail by train type</h2>
         {topTrainTypes.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">No trains yet</p>
         ) : (
           <ul className="space-y-2">
             {topTrainTypes.map(({ trainType, count, durationMinutes }) => (
               <li key={trainType} className="flex items-center gap-3 text-sm">
-                <span className="w-20 shrink-0 truncate">{trainType}</span>
+                <span className="w-20 shrink-0 truncate" title={trainType}>
+                  {trainType}
+                </span>
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--border)]">
                   <div
                     className="h-full rounded-full bg-[var(--accent)]"
                     style={{ width: `${(count / maxTrainCount) * 100}%` }}
                   />
                 </div>
-                <span className="w-24 shrink-0 text-right text-[var(--muted)]">
+                <span className="w-24 shrink-0 text-right tabular-nums text-[var(--muted)]">
                   {count} · {formatDuration(durationMinutes)}
                 </span>
               </li>

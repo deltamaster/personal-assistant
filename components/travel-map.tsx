@@ -37,7 +37,7 @@ function fillOpacity(count: number, max: number): number {
 function regionPathProps(count: number, maxCount: number, emphasized = false) {
   const opacity = fillOpacity(count, maxCount);
   return {
-    fill: `rgba(29, 155, 240, ${opacity})`,
+    fill: `rgba(79, 209, 197, ${opacity})`,
     stroke: emphasized ? "rgba(15, 20, 25, 0.95)" : "rgba(15, 20, 25, 0.85)",
     strokeWidth: emphasized ? 1.1 : 0.6,
     strokeLinejoin: "round" as const,
@@ -159,7 +159,7 @@ export function TravelMap({
     <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-sm font-medium text-[var(--muted)]">Travel map</h3>
+          <h2 className="text-sm font-medium text-[var(--muted)]">Travel map</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Provinces visited · flight arcs · rail lines
           </p>
@@ -168,7 +168,8 @@ export function TravelMap({
           <button
             type="button"
             onClick={() => setShowFlights((v) => !v)}
-            className={`rounded-full border px-3 py-1 transition-colors ${
+            aria-pressed={showFlights}
+            className={`min-h-9 rounded-full border px-3.5 text-sm transition-colors ${
               showFlights
                 ? "border-sky-500/60 bg-sky-500/15 text-sky-200"
                 : "border-[var(--border)] text-[var(--muted)]"
@@ -179,7 +180,8 @@ export function TravelMap({
           <button
             type="button"
             onClick={() => setShowTrains((v) => !v)}
-            className={`rounded-full border px-3 py-1 transition-colors ${
+            aria-pressed={showTrains}
+            className={`min-h-9 rounded-full border px-3.5 text-sm transition-colors ${
               showTrains
                 ? "border-amber-500/60 bg-amber-500/15 text-amber-200"
                 : "border-[var(--border)] text-[var(--muted)]"

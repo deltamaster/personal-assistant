@@ -44,7 +44,7 @@ export const SingerField = forwardRef<
 
   return (
     <div
-      className="mt-1 flex min-h-11 flex-wrap items-center gap-1.5 rounded border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 focus-within:border-[var(--accent)]"
+      className="mt-1 flex min-h-11 flex-wrap items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--background)] px-2 py-1.5 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           event.preventDefault();
@@ -62,7 +62,7 @@ export const SingerField = forwardRef<
             type="button"
             disabled={disabled}
             aria-label={`Remove ${singer}`}
-            className="text-[var(--muted)] hover:text-[var(--foreground)] disabled:opacity-40"
+            className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded text-base text-[var(--muted)] hover:text-[var(--foreground)] disabled:opacity-40"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => removeChip(index)}
           >

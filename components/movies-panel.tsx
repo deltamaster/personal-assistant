@@ -43,43 +43,41 @@ export function MovieStatsPanel({ stats }: { stats: MovieStats }) {
   const maxDirectorCount = Math.max(...topDirectors.map((d) => d.count), 1);
 
   return (
-    <div className="grid min-w-0 gap-6 md:grid-cols-3">
+    <div className="grid min-w-0 gap-4 md:grid-cols-3">
       <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
         <p className="text-sm text-[var(--muted)]">Total watched</p>
-        <p className="mt-1 text-3xl font-bold">{stats.total}</p>
+        <p className="stat-value mt-1 text-2xl font-semibold sm:text-3xl">{stats.total}</p>
         <p className="mt-2 text-sm text-[var(--muted)]">
           {fiveStar.length} five-star picks
         </p>
       </div>
 
       <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:col-span-2">
-        <h3 className="mb-3 text-sm font-medium text-[var(--muted)]">
+        <h2 className="mb-3 text-sm font-medium text-[var(--muted)]">
           By release year{byYear.length > 20 ? " (by decade)" : ""}
-        </h3>
+        </h2>
         {yearBars.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">No data yet</p>
         ) : (
           <div className="min-w-0 overflow-x-auto pb-1">
             <div
-              className={`flex h-24 items-end gap-1.5 ${
-                yearBars.length > 12 ? "w-max min-w-full" : "w-full"
-              }`}
+              className="flex h-24 min-w-full w-max items-end gap-1.5"
             >
               {yearBars.map(({ key, count, label, title }) => (
                 <div
                   key={key}
-                  className={`flex flex-col items-center gap-1 ${
-                    yearBars.length > 12 ? "w-8 shrink-0" : "min-w-0 flex-1"
-                  }`}
+                  className="flex min-w-9 flex-1 flex-col items-center gap-1"
+                  role="img"
+                  aria-label={title}
                 >
                 <div
-                  className="w-full rounded-t bg-[var(--accent)]"
+                  className="w-full max-w-12 rounded-t bg-[var(--accent)]"
                   style={{
                     height: `${Math.max(count > 0 ? 4 : 0, Math.round((count / maxYearCount) * chartBarMaxPx))}px`,
                   }}
                   title={title}
                 />
-                <span className="shrink-0 text-[10px] text-[var(--muted)]">{label}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{label}</span>
               </div>
             ))}
             </div>
@@ -88,21 +86,21 @@ export function MovieStatsPanel({ stats }: { stats: MovieStats }) {
       </div>
 
       <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:col-span-3">
-        <h3 className="mb-3 text-sm font-medium text-[var(--muted)]">Top directors</h3>
+        <h2 className="mb-3 text-sm font-medium text-[var(--muted)]">Top directors</h2>
         {topDirectors.length === 0 ? (
           <p className="text-sm text-[var(--muted)]">No data yet</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="grid gap-x-10 gap-y-2.5 lg:grid-cols-2">
             {topDirectors.map(({ director, count, avgRating }) => (
               <li key={director} className="flex min-w-0 items-center gap-2 text-sm sm:gap-3">
-                <span className="min-w-0 flex-1 truncate">{director}</span>
-                <div className="h-2 w-16 shrink-0 overflow-hidden rounded-full bg-[var(--border)] sm:w-24">
+                <span className="min-w-0 flex-1 truncate" title={director}>{director}</span>
+                <div className="h-2 w-16 shrink-0 overflow-hidden rounded-full bg-[var(--border)] sm:w-32">
                   <div
                     className="h-full rounded-full bg-[var(--accent)]"
                     style={{ width: `${(count / maxDirectorCount) * 100}%` }}
                   />
                 </div>
-                <span className="shrink-0 text-right text-xs text-[var(--muted)] sm:text-sm">
+                <span className="min-w-[4.5rem] shrink-0 text-right text-xs tabular-nums text-[var(--muted)] sm:min-w-[5.5rem] sm:text-sm">
                   {count} · ★{avgRating.toFixed(1)}
                 </span>
               </li>
@@ -162,7 +160,7 @@ export function AddMovieForm({ onAdded }: { onAdded: () => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        className="rounded-lg min-h-10 bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)]"
       >
         Add movie
       </button>
@@ -174,27 +172,27 @@ export function AddMovieForm({ onAdded }: { onAdded: () => void }) {
       onSubmit={handleSubmit}
       className="w-full min-w-0 max-w-full space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
     >
-      <h3 className="font-medium">Add movie</h3>
+      <h2 className="font-medium">Add movie</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           Douban ID *
-          <input name="douban_subject_id" required className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" placeholder="1292052" />
+          <input name="douban_subject_id" required className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" placeholder="1292052" />
         </label>
         <label className="block text-sm">
           Title (中文) *
-          <input name="title_primary" required className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="title_primary" required className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm">
           Alt title
-          <input name="title_alt" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="title_alt" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm">
           Watched date *
-          <input name="watched_date" type="date" required className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="watched_date" type="date" required className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm">
           Rating *
-          <select name="user_rating" required defaultValue="4" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm">
+          <select name="user_rating" required defaultValue="4" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm">
             {[5, 4, 3, 2, 1].map((n) => (
               <option key={n} value={n}>{n} stars</option>
             ))}
@@ -202,31 +200,31 @@ export function AddMovieForm({ onAdded }: { onAdded: () => void }) {
         </label>
         <label className="block text-sm">
           Release year
-          <input name="release_year" type="number" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="release_year" type="number" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm sm:col-span-2">
           Director(s) — separate with &quot; / &quot;
-          <input name="director" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="director" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm sm:col-span-2">
           Actor(s) — separate with &quot; / &quot;
-          <input name="actors" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="actors" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm sm:col-span-2">
           Poster URL
-          <input name="poster_url" type="url" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="poster_url" type="url" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
         <label className="block text-sm sm:col-span-2">
           Genres — separate with &quot; / &quot;
-          <input name="genres" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
+          <input name="genres" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
         </label>
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={loading} className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-white disabled:opacity-50">
+        <button type="submit" disabled={loading} className="rounded-lg min-h-10 bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50">
           {loading ? "Saving…" : "Save"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm">
+        <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg border border-[var(--border)] px-4 py-2 text-sm">
           Cancel
         </button>
       </div>

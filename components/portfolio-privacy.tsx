@@ -75,7 +75,7 @@ export function PortfolioAmountsToggle() {
     <button
       type="button"
       onClick={toggleAmountsVisible}
-      className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-2 text-[var(--muted)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)]"
+      className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--foreground)]"
       aria-label={amountsVisible ? "Hide amounts" : "Show amounts"}
       aria-pressed={amountsVisible}
       title={amountsVisible ? "Hide amounts" : "Show amounts"}

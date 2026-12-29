@@ -59,7 +59,7 @@ export default function PortfolioPage() {
         <div className="space-y-8">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold">Portfolio</h1>
+              <h1 className="page-title">Portfolio</h1>
               <p className="mt-1 text-[var(--muted)]">
                 Holdings, risk allocation, and NAV snapshots
               </p>
@@ -67,9 +67,9 @@ export default function PortfolioPage() {
             <PortfolioAmountsToggle />
           </div>
 
-        {loading && <p className="text-[var(--muted)]">Loading…</p>}
+        {loading && <p role="status" className="text-[var(--muted)]">Loading…</p>}
         {error && (
-          <div className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
+          <div role="alert" className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
             {error}
           </div>
         )}

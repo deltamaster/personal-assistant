@@ -20,11 +20,11 @@ import {
 } from "@/components/portfolio-redeem-control";
 
 const RISK_COLORS: Record<number, string> = {
-  1: "#22c55e",
-  2: "#3b82f6",
-  3: "#eab308",
-  4: "#f97316",
-  5: "#ef4444",
+  1: "#5cc488",
+  2: "#6aa8f0",
+  3: "#e8c547",
+  4: "#f59e5c",
+  5: "#f58a8a",
 };
 
 const ASSET_TYPE_LABELS: Record<string, string> = {
@@ -60,12 +60,12 @@ function DonutChart({
   const { amountsVisible } = usePortfolioPrivacy();
 
   const cardClass =
-    "flex flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:h-full";
+    "flex min-w-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:h-full";
 
   if (segments.length === 0 || total <= 0) {
     return (
       <div className={cardClass}>
-        <h3 className="mb-3 text-sm font-medium text-[var(--muted)]">{title}</h3>
+        <h2 className="mb-3 text-sm font-medium text-[var(--muted)]">{title}</h2>
         <p className="text-sm text-[var(--muted)]">No data yet</p>
       </div>
     );
@@ -84,21 +84,24 @@ function DonutChart({
 
   return (
     <div className={cardClass}>
-      <h3 className="mb-2 shrink-0 text-sm font-medium text-[var(--muted)]">{title}</h3>
-      <div className="flex flex-1 items-center gap-3 sm:gap-4">
+      <h2 className="mb-2 shrink-0 text-sm font-medium text-[var(--muted)]">{title}</h2>
+      <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-6">
         <div
-          className="aspect-square size-36 shrink-0 rounded-full sm:size-40 md:size-44"
+          className="relative aspect-square size-28 shrink-0 rounded-full after:absolute after:inset-[24%] after:rounded-full after:bg-[var(--card)] sm:size-40 md:size-44"
           style={{ background: gradient }}
           title={title}
+          aria-hidden
         />
-        <ul className="flex min-w-0 flex-1 flex-col justify-center gap-1">
+        <ul className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
           {segments.slice(0, 6).map((segment) => (
             <li key={segment.label} className="flex items-center gap-2 text-sm leading-snug">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ background: segment.color }}
               />
-              <span className="truncate">{segment.label}</span>
+              <span className="min-w-0 truncate" title={segment.label}>
+                {segment.label}
+              </span>
               <span className="ml-auto shrink-0 tabular-nums text-[var(--muted)]">
                 {amountsVisible
                   ? `${((segment.value / total) * 100).toFixed(1)}%`
@@ -113,13 +116,13 @@ function DonutChart({
 }
 
 const DONUT_COLORS = [
-  "#1d9bf0",
-  "#7856ff",
-  "#f91880",
-  "#00ba7c",
-  "#ff7a00",
-  "#ffd400",
-  "#8b949e",
+  "#4fd1c5",
+  "#7aa7f5",
+  "#f2b85b",
+  "#c69cf2",
+  "#f28b9a",
+  "#9ad36a",
+  "#a3b1bf",
 ];
 
 const CHART_BAR_HEIGHT_PX = 96;
@@ -159,7 +162,7 @@ function NavHistoryLineChart({ points }: { points: NavHistoryPoint[] }) {
   ].join(" ");
 
   return (
-    <div className="aspect-[320/112] w-full">
+    <div className="aspect-[320/96] w-full">
       <svg
         viewBox={`0 0 ${chartWidth} ${chartHeight}`}
         className="h-full w-full"
@@ -203,13 +206,13 @@ function NavHistoryLineChart({ points }: { points: NavHistoryPoint[] }) {
         <polyline
           points={linePoints}
           fill="none"
-          stroke="#1d9bf0"
+          stroke="var(--accent)"
           strokeWidth="2.5"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
         {plotPoints.map((point) => (
-          <circle key={point.date} cx={point.x} cy={point.y} r="3.5" fill="#1d9bf0">
+          <circle key={point.date} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" stroke="var(--card)" strokeWidth="1.5">
             <title>
               {amountsVisible
                 ? `${point.date}: ${formatMoney(point.value)}`
@@ -252,19 +255,19 @@ export function PortfolioStatsPanel({
   const navHistoryPoints = buildNavHistoryPoints(snapshots, stats.totalValue);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {hasStale && (
-        <div className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">
+        <div role="status" className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-200">
           {amountsVisible ? stats.staleHoldingIds.length : maskInteger()} holding
           {amountsVisible && stats.staleHoldingIds.length === 1 ? "" : amountsVisible ? "s" : ""} need
           valuation updates (R4/R5 &gt; 30 days, R3 &gt; 90 days since last update).
         </div>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-sm text-[var(--muted)]">Total NAV</p>
-          <p className="mt-1 text-3xl font-bold">
+          <p className="stat-value mt-1 break-words text-2xl font-semibold sm:text-3xl xl:text-[1.6rem]">
             {amountsVisible ? formatMoney(stats.totalValue) : maskMoney()}
           </p>
           <p className="mt-2 text-sm text-[var(--muted)]">
@@ -275,7 +278,7 @@ export function PortfolioStatsPanel({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-sm text-[var(--muted)]">Unrealized P&amp;L</p>
           <p
-            className={`mt-1 text-3xl font-bold ${
+            className={`stat-value mt-1 break-words text-2xl font-semibold sm:text-3xl xl:text-[1.6rem] ${
               amountsVisible && stats.totalPnl >= 0
                 ? "text-green-400"
                 : amountsVisible && stats.totalPnl < 0
@@ -293,7 +296,7 @@ export function PortfolioStatsPanel({
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-sm text-[var(--muted)]">Total return</p>
           <p
-            className={`mt-1 text-3xl font-bold ${
+            className={`stat-value mt-1 break-words text-2xl font-semibold sm:text-3xl xl:text-[1.6rem] ${
               amountsVisible && stats.totalReturn >= 0
                 ? "text-green-400"
                 : amountsVisible && stats.totalReturn < 0
@@ -308,7 +311,7 @@ export function PortfolioStatsPanel({
 
         <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
           <p className="text-sm text-[var(--muted)]">Defensive ratio</p>
-          <p className="mt-1 text-3xl font-bold">
+          <p className="stat-value mt-1 break-words text-2xl font-semibold sm:text-3xl xl:text-[1.6rem]">
             {amountsVisible
               ? `${(stats.defensiveRatio * 100).toFixed(1)}%`
               : maskPercent()}
@@ -317,11 +320,11 @@ export function PortfolioStatsPanel({
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:h-full">
-          <h3 className="mb-3 shrink-0 text-sm font-medium text-[var(--muted)]">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="flex min-w-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:h-full">
+          <h2 className="mb-3 shrink-0 text-sm font-medium text-[var(--muted)]">
             Risk level (R1–R5) by value
-          </h3>
+          </h2>
           <div className="flex min-h-24 flex-1 items-stretch gap-2 pt-1">
             {stats.byRiskLevel.map(({ level, value, count }) => (
               <div
@@ -329,7 +332,7 @@ export function PortfolioStatsPanel({
                 className="flex min-h-0 min-w-[2.5rem] flex-1 flex-col items-center gap-1"
               >
                 <div
-                  className="flex min-h-24 w-full flex-1 items-end overflow-hidden rounded-sm bg-[var(--background)]/40"
+                  className="flex min-h-24 w-full flex-1 items-end overflow-hidden rounded-sm bg-[var(--background)]"
                 >
                   <div
                     className="w-full rounded-t"
@@ -344,29 +347,29 @@ export function PortfolioStatsPanel({
                     }
                   />
                 </div>
-                <span className="shrink-0 text-[10px] text-[var(--muted)]">R{level}</span>
-                {count > 0 && (
-                  <span className="shrink-0 text-[10px] text-[var(--muted)]">
-                    {amountsVisible ? count : maskInteger()}
+                <span className="shrink-0 text-center text-xs tabular-nums text-[var(--muted)]">
+                  <span className="font-semibold text-[var(--foreground)]">R{level}</span>
+                  <span className="block min-h-4">
+                    {count > 0 ? (amountsVisible ? count : maskInteger()) : ""}
                   </span>
-                )}
+                </span>
               </div>
             ))}
           </div>
         </div>
 
         {navHistoryPoints.length > 1 && (
-          <div className="flex flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:h-full">
-            <h3 className="mb-3 shrink-0 text-sm font-medium text-[var(--muted)]">NAV history</h3>
+          <div className="flex min-w-0 flex-col rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 md:h-full">
+            <h2 className="mb-3 shrink-0 text-sm font-medium text-[var(--muted)]">NAV history</h2>
             <NavHistoryLineChart points={navHistoryPoints} />
             <p className="mt-2 shrink-0 text-xs text-[var(--muted)]">
-              {navHistoryPoints[0]?.date} → {navHistoryPoints[navHistoryPoints.length - 1]?.date}
+              {navHistoryPoints[0]?.date} to {navHistoryPoints[navHistoryPoints.length - 1]?.date}
             </p>
           </div>
         )}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 md:items-stretch">
+      <div className="grid gap-4 md:grid-cols-2 md:items-stretch">
         <DonutChart
           title="By bank"
           segments={bankSegments}
@@ -397,17 +400,17 @@ export function HoldingsTable({
     return <p className="text-[var(--muted)]">No holdings yet.</p>;
   }
 
-  const headerGrid =
-    "md:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 md:gap-x-3 md:gap-y-1 md:items-center";
-  const rowGrid =
-    "md:grid md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 md:gap-x-3 md:gap-y-2 md:items-center";
+  const columns =
+    "md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_2.5rem_minmax(0,1fr)_6rem] lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1.3fr)_2.5rem_minmax(0,1fr)_minmax(0,1.2fr)_6rem] xl:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_2.5rem_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1fr)_11.5rem]";
+  const headerGrid = `md:grid ${columns} md:gap-x-3 md:gap-y-1 md:items-center`;
+  const rowGrid = `md:grid ${columns} md:gap-x-3 md:gap-y-2 md:items-center`;
   const secondaryMeta =
     "text-xs text-[var(--muted)] xl:text-sm xl:text-[var(--muted)]";
 
   return (
-    <div className="rounded-xl border border-[var(--border)] text-sm">
+    <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm">
       <div
-        className={`hidden border-b border-[var(--border)] bg-[var(--card)] px-4 py-3 text-[var(--muted)] ${headerGrid}`}
+        className={`hidden border-b border-l-2 border-l-transparent border-[var(--border)] bg-[var(--card-raised)] px-4 py-3 text-[var(--muted)] ${headerGrid}`}
       >
         <span className="font-medium">Name</span>
         <span className="font-medium text-right">Value</span>
@@ -415,7 +418,10 @@ export function HoldingsTable({
         <span className="font-medium text-right">P&amp;L</span>
         <span className="hidden font-medium lg:block">Type</span>
         <span className="hidden font-medium xl:block">Bank</span>
-        <span className="hidden font-medium text-right xl:block">Updated</span>
+        <span className="text-right font-medium">
+          <span className="xl:hidden">Action</span>
+          <span className="hidden xl:inline">Updated</span>
+        </span>
       </div>
 
       <ul className="divide-y divide-[var(--border)]">
@@ -432,39 +438,55 @@ export function HoldingsTable({
           const bankLabel = holding.bank ?? "—";
           const updatedLabel = formatDate(holding.updated_at);
 
-          const rowClass = `px-4 py-3 ${
-            stale ? "border-l-2 border-l-red-500 bg-red-950/10" : ""
+          const rowClass = `border-l-2 px-4 py-3 transition-colors ${
+            stale
+              ? "border-l-red-400 hover:bg-[var(--card-raised)]"
+              : "border-l-transparent hover:bg-[var(--card-raised)]"
           }`;
+          const updatedNode = stale ? (
+            <span className="whitespace-nowrap tabular-nums text-red-300" title="Valuation needs an update">
+              {updatedLabel}
+              <span className="sr-only"> (needs update)</span>
+            </span>
+          ) : (
+            <span className="whitespace-nowrap tabular-nums">{updatedLabel}</span>
+          );
 
           return (
             <li key={holding.holding_id}>
               <div className={`md:hidden ${rowClass}`}>
                 <div className="flex items-start justify-between gap-3">
                   <HoldingNameCell holding={holding} className="min-w-0 flex-1" />
-                  <div className="flex shrink-0 items-center gap-2">
+                  <div className="flex shrink-0 flex-col items-end gap-0.5">
                     <MoneyAmount
                       value={value}
                       currency={currency}
                       className="font-medium"
                     />
-                    <RiskBadge risk={risk} />
                     <PnlCell pnlPct={pnlPct} />
-                    {onRedeemed && (
-                      <RedeemHoldingButton holding={holding} onRedeemed={onRedeemed} />
-                    )}
                   </div>
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+                  <RiskBadge risk={risk} />
                   <ScheduledRedeemBadge holding={holding} />
                   <span>{typeLabel}</span>
                   <span>{bankLabel}</span>
-                  <span className="tabular-nums">{updatedLabel}</span>
+                  {updatedNode}
+                  {onRedeemed && (
+                    <span className="ml-auto">
+                      <RedeemHoldingButton holding={holding} onRedeemed={onRedeemed} />
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className={`hidden md:grid ${rowGrid} ${rowClass}`}>
                 <div className="min-w-0 space-y-1">
                   <HoldingNameCell holding={holding} className="min-w-0" />
+                  <p className="truncate text-xs text-[var(--muted)] xl:hidden">
+                    <span className="lg:hidden">{typeLabel}, </span>
+                    {bankLabel}, {updatedNode}
+                  </p>
                   <ScheduledRedeemBadge holding={holding} />
                 </div>
                 <div className="text-right">
@@ -472,10 +494,16 @@ export function HoldingsTable({
                 </div>
                 <RiskBadge risk={risk} />
                 <PnlCell pnlPct={pnlPct} className="text-right" />
-                <span className={`truncate ${secondaryMeta}`}>{typeLabel}</span>
-                <span className={`truncate ${secondaryMeta}`}>{bankLabel}</span>
-                <div className="flex items-center justify-end gap-2">
-                  <span className={`tabular-nums ${secondaryMeta}`}>{updatedLabel}</span>
+                <span className={`hidden truncate lg:block ${secondaryMeta}`} title={typeLabel}>
+                  {typeLabel}
+                </span>
+                <span className={`hidden truncate xl:block ${secondaryMeta}`} title={bankLabel}>
+                  {bankLabel}
+                </span>
+                <div className="flex items-center justify-end gap-3">
+                  <span className={`hidden xl:inline ${secondaryMeta}`}>
+                    {updatedNode}
+                  </span>
                   {onRedeemed && (
                     <RedeemHoldingButton holding={holding} onRedeemed={onRedeemed} />
                   )}
@@ -498,7 +526,7 @@ function HoldingNameCell({
 }) {
   return (
     <div className={className}>
-      <div className="font-medium leading-snug">{holding.name}</div>
+      <div className="break-words font-medium leading-snug">{holding.name}</div>
       {holding.ticker && (
         <div className="text-xs text-[var(--muted)]">{holding.ticker}</div>
       )}
@@ -509,15 +537,15 @@ function HoldingNameCell({
 function RiskBadge({ risk }: { risk?: number }) {
   if (risk == null) {
     return (
-      <span className="inline-flex w-8 shrink-0 justify-center justify-self-start text-[var(--muted)]">
+      <span className="inline-flex w-9 shrink-0 justify-center justify-self-start text-[var(--muted)]">
         —
       </span>
     );
   }
   return (
     <span
-      className="inline-flex w-8 shrink-0 justify-center justify-self-start items-center rounded px-1 py-0.5 text-xs font-medium text-white"
-      style={{ background: RISK_COLORS[risk] ?? "#71767b" }}
+      className="inline-flex w-9 shrink-0 justify-center justify-self-start items-center rounded px-1 py-0.5 text-xs font-semibold text-[#0b1117]"
+      style={{ background: RISK_COLORS[risk] ?? "#a3b1bf" }}
     >
       R{risk}
     </span>
@@ -538,7 +566,7 @@ function MoneyAmount({
     ? formatMoneyParts(value, currency)
     : maskMoneyParts(currency);
   return (
-    <span className={`tabular-nums ${className}`}>
+    <span className={`whitespace-nowrap tabular-nums ${className}`}>
       {sign}
       {prefix}
       {integer}

@@ -6,7 +6,7 @@ import { postNewVisit } from "@/lib/visit-create-client";
 import type { VisitCreateInput, VisitWithImages } from "@/lib/types/travel";
 
 const inputClass =
-  "mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm";
+  "mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm";
 
 export function AddVisitForm({ onAdded }: { onAdded: (visit: VisitWithImages) => void }) {
   const [open, setOpen] = useState(false);
@@ -52,7 +52,7 @@ export function AddVisitForm({ onAdded }: { onAdded: (visit: VisitWithImages) =>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        className="rounded-lg min-h-10 bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)]"
       >
         Add visit
       </button>
@@ -64,7 +64,7 @@ export function AddVisitForm({ onAdded }: { onAdded: (visit: VisitWithImages) =>
       onSubmit={handleSubmit}
       className="w-full min-w-0 max-w-full space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
     >
-      <h3 className="font-medium">Add visit</h3>
+      <h2 className="font-medium">Add visit</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block text-sm">
           Date *
@@ -116,19 +116,19 @@ export function AddVisitForm({ onAdded }: { onAdded: (visit: VisitWithImages) =>
           <textarea name="highlights" rows={2} className={inputClass} />
         </label>
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-white disabled:opacity-50"
+          className="rounded-lg min-h-10 bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
         >
           {loading ? "Saving…" : "Save"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
+          className="min-h-10 rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
         >
           Cancel
         </button>

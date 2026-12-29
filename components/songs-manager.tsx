@@ -7,7 +7,7 @@ import { OTS_FETCH_INIT, useOtsCache } from "@/lib/use-ots-cache";
 import type { Song } from "@/lib/types/song";
 
 const inputClass =
-  "mt-1 w-full rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base";
+  "mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base";
 
 type Visibility = "all" | "public" | "learning" | "hidden";
 
@@ -46,17 +46,25 @@ function TagToggle({
   disabled?: boolean;
   onClick: () => void;
 }) {
-  const color = tag === "learning" ? "bg-amber-700 text-amber-50" : "bg-rose-800 text-rose-50";
+  const color =
+    tag === "learning"
+      ? "border-amber-400 bg-amber-400/15 text-amber-200"
+      : "border-rose-400 bg-rose-400/15 text-rose-200";
   return (
     <button
       type="button"
       aria-pressed={active}
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-full px-2 py-0.5 text-xs font-medium disabled:opacity-50 ${color} ${
-        active ? "" : "grayscale opacity-40"
+      className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+        active
+          ? color
+          : "border-[var(--border)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--foreground)]"
       }`}
     >
+      <svg viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={active ? "M2.5 6.5l2.5 2.5 4.5-5.5" : "M6 2.5v7M2.5 6h7"} />
+      </svg>
       {label}
     </button>
   );
@@ -145,7 +153,7 @@ function SongEditor({
   }
 
   return (
-    <li className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <li className="rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3">
       {editing ? (
         <div className="space-y-3">
           <label className="block text-sm">
@@ -166,7 +174,7 @@ function SongEditor({
               type="button"
               disabled={busy}
               onClick={() => void saveEdit()}
-              className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-lg min-h-10 bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
             >
               {busy ? "Saving…" : "Save"}
             </button>
@@ -179,17 +187,20 @@ function SongEditor({
                 setError(null);
                 setEditing(false);
               }}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm"
+              className="min-h-10 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm"
             >
               Cancel
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
           <div className="min-w-0">
+            <h2 className="break-words text-base font-semibold">{song.name}</h2>
+            <p className="text-sm text-[var(--muted)]">{song.singers.join("、")}</p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 sm:contents">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-medium">{song.name}</h2>
               {SONG_TAGS.map((tag) => (
                 <TagToggle
                   key={tag.id}
@@ -200,29 +211,28 @@ function SongEditor({
                 />
               ))}
             </div>
-            <p className="mt-1 text-sm text-[var(--muted)]">{song.singers.join("、")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => setEditing(true)}
-              className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void remove()}
-              className="rounded-lg border border-red-900 px-3 py-1.5 text-sm text-red-300"
-            >
-              Delete
-            </button>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setEditing(true)}
+                className="min-h-10 rounded-lg border border-[var(--border)] px-3 py-1.5 text-sm"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void remove()}
+                className="min-h-10 rounded-lg border border-red-900 transition-colors hover:bg-red-950/40 px-3 py-1.5 text-sm text-red-300"
+              >
+                Delete
+              </button>
+            </div>
           </div>
         </div>
       )}
-      {(error || tagError) && <p className="mt-2 text-sm text-red-300">{error || tagError}</p>}
+      {(error || tagError) && <p role="alert" className="mt-2 text-sm text-red-300">{error || tagError}</p>}
     </li>
   );
 }
@@ -366,22 +376,22 @@ export function SongsManager() {
 
   return (
     <div className="min-w-0 space-y-6">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">歌单</h1>
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0 max-w-2xl flex-1 basis-72">
+          <h1 className="page-title">歌单</h1>
           <p className="mt-1 text-[var(--muted)]">
             Edits the public list at{" "}
-            <a className="underline" href="https://www.huhansen.cn/songs/" target="_blank" rel="noreferrer">
+            <a className="text-[var(--accent)] underline underline-offset-2" href="https://www.huhansen.cn/songs/" target="_blank" rel="noreferrer">
               www.huhansen.cn/songs
             </a>
-            . Click Learning or Hidden beside a title. Gray means off. Either tag keeps the song off the public page.
+            . Click Learning or Hidden beside a title. Outlined tags are off. Either tag keeps the song off the public page.
           </p>
         </div>
         {!open && (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            className="rounded-lg min-h-10 bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)]"
           >
             Add song
           </button>
@@ -420,12 +430,12 @@ export function SongsManager() {
               />
             ))}
           </div>
-          {formError && <p className="text-sm text-red-300">{formError}</p>}
+          {formError && <p role="alert" className="text-sm text-red-300">{formError}</p>}
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-lg min-h-10 bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on-accent)] disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}
             </button>
@@ -437,7 +447,7 @@ export function SongsManager() {
                 setOpen(false);
                 setFormError(null);
               }}
-              className="rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
+              className="min-h-10 rounded-lg border border-[var(--border)] px-4 py-2 text-sm"
             >
               Cancel
             </button>
@@ -445,9 +455,9 @@ export function SongsManager() {
         </form>
       )}
 
-      {loading && <p className="text-[var(--muted)]">Loading…</p>}
+      {loading && <p role="status" className="text-[var(--muted)]">Loading…</p>}
       {error && (
-        <div className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">{error}</div>
+        <div role="alert" className="rounded-lg border border-red-800 bg-red-950/30 p-4 text-sm text-red-300">{error}</div>
       )}
 
       {!loading && !error && (
@@ -457,7 +467,8 @@ export function SongsManager() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search name or singer"
             aria-label="Search name or singer"
-            className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base"
+            type="search"
+            className="min-h-10 min-w-0 basis-full flex-1 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-base sm:basis-64"
           />
           {(
             [
@@ -471,10 +482,11 @@ export function SongsManager() {
               key={value}
               type="button"
               onClick={() => setVisibility(value)}
-              className={`rounded-lg px-3 py-2 text-sm ${
+              aria-pressed={visibility === value}
+              className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                 visibility === value
-                  ? "bg-[var(--accent)] text-white"
-                  : "border border-[var(--border)] text-[var(--muted)]"
+                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                  : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--foreground)]"
               }`}
             >
               {label}
@@ -484,13 +496,13 @@ export function SongsManager() {
       )}
 
       {!loading && !error && songs.length === 0 && (
-        <p className="text-[var(--muted)]">No songs yet. Add the first one above.</p>
+        <p className="text-[var(--muted)]">No songs yet. Use Add song to start the list.</p>
       )}
       {!loading && !error && songs.length > 0 && visible.length === 0 && (
-        <p className="text-[var(--muted)]">No songs match.</p>
+        <p className="text-[var(--muted)]">No songs match this search or filter.</p>
       )}
 
-      <ul className="space-y-3">
+      <ul className="space-y-2">
         {visible.map((song) => (
           <SongEditor
             key={song.id}
