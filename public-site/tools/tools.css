@@ -29,13 +29,15 @@
     sans-serif;
   --font-display: "Orbitron", var(--font-cjk-sans);
   --font-mono-latin: "Share Tech Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas;
-  --font-body: "IBM Plex Sans", var(--font-cjk-sans);
+  --font-body: "Chakra Petch", var(--font-cjk-sans);
   --font-ui-mono: var(--font-mono-latin), var(--font-cjk-sans), sans-serif;
+  --font-data-mono: "Kode Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, var(--font-cjk-sans), sans-serif;
   --text-xs: 0.78rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-md: 1.06rem;
   --dur-state: 160ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -147,18 +149,27 @@ main,
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  background: rgba(6, 7, 12, 0.92);
+  background: rgba(6, 7, 12, 0.9);
+  line-height: 1.7;
 }
 
 .status-bar,
 .tools-nav {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
   font-family: var(--font-ui-mono);
-  font-size: var(--text-sm);
-  letter-spacing: 0.08em;
+  font-size: 0.86rem;
   color: var(--muted);
+}
+
+.status-bar {
+  gap: 0.65rem;
+  letter-spacing: 0.08em;
+}
+
+.tools-nav {
+  gap: 0.25rem;
+  letter-spacing: 0.1em;
 }
 
 #clock {
@@ -178,6 +189,25 @@ main,
   border-radius: 50%;
   background: var(--cyan);
   box-shadow: var(--glow-cyan);
+  animation: pulse 2.4s ease-in-out 2;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.divider {
+  opacity: 0.4;
+}
+
+.lang-sep {
+  opacity: 0.5;
 }
 
 .lang-btn {
@@ -187,37 +217,52 @@ main,
   justify-content: center;
   min-width: 2.25rem;
   min-height: 2.5rem;
+  margin: 0;
   padding: 0 0.35rem;
   border: 0;
   background: none;
   color: var(--muted);
   font: inherit;
-  letter-spacing: inherit;
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
   cursor: pointer;
+  touch-action: manipulation;
   transition: color var(--dur-state) ease;
 }
 
+.lang-btn:hover {
+  color: var(--yellow);
+}
+
 .lang-btn.is-active {
+  color: var(--cyan);
   text-decoration: underline;
   text-underline-offset: 0.35em;
   text-decoration-thickness: 2px;
 }
 
-.lang-btn.is-active,
-.lang-btn:hover {
-  color: var(--cyan);
-}
-
 .tools-nav a {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 2.5rem;
-  padding: 0 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
   color: var(--muted);
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-  transition: color var(--dur-state) ease, box-shadow var(--dur-state) ease;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.tools-nav a::after {
+  content: "";
+  position: absolute;
+  left: 0.7rem;
+  right: 0.7rem;
+  bottom: 0.45rem;
+  height: 2px;
+  background: var(--magenta);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-state) var(--ease-out);
 }
 
 .tools-nav a:hover,
@@ -225,8 +270,10 @@ main,
   color: var(--cyan);
 }
 
-.tools-nav a[aria-current="page"] {
-  box-shadow: inset 0 -2px 0 var(--magenta);
+.tools-nav a:hover::after,
+.tools-nav a:focus-visible::after,
+.tools-nav a[aria-current="page"]::after {
+  transform: scaleX(1);
 }
 
 main {
@@ -454,7 +501,7 @@ select:focus-visible {
 textarea,
 input[type="text"],
 input[type="number"] {
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
 }
 
 textarea::placeholder,
@@ -753,7 +800,7 @@ button:active:not(:disabled),
 }
 
 .mono {
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
 }
 
 .stage-wrap {
@@ -822,7 +869,7 @@ button:active:not(:disabled),
   display: block;
   margin-top: 0.15rem;
   color: var(--yellow);
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
   font-size: var(--text-base);
   font-weight: 400;
 }
@@ -1012,7 +1059,7 @@ textarea.output {
 
 .subnet-card-title {
   margin: 0 0 0.5rem;
-  font-family: var(--font-ui-mono);
+  font-family: var(--font-data-mono);
   color: var(--cyan);
 }
 
@@ -1313,37 +1360,57 @@ textarea.output {
   .kv dd {
     margin-bottom: 0.6rem;
   }
+}
 
+@media (max-width: 600px) {
   .site-header {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
-    padding: 0.2rem 1rem;
+    padding: 0.25rem 0.75rem;
   }
 
   .status-bar {
-    gap: 0.45rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.03em;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
     white-space: nowrap;
   }
 
-  .status-bar > span:nth-of-type(5) {
+  .status-bar > .divider:last-of-type {
     visibility: hidden;
     flex: 1;
   }
 
-  .lang-btn,
-  .tools-nav a {
-    min-height: 2.25rem;
+  .lang-btn {
+    min-height: 2.15rem;
+    font-size: 0.78rem;
   }
 
   .tools-nav {
-    gap: 0.5rem;
-    margin: 0 -0.6rem;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
     border-top: 1px solid var(--hairline);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
   }
 
+  .tools-nav a {
+    justify-content: center;
+    min-height: 2.1rem;
+    padding: 0 0.2rem;
+    white-space: nowrap;
+  }
+
+  .tools-nav a::after {
+    left: 1rem;
+    right: 1rem;
+    bottom: 0.2rem;
+  }
+}
+
+@media (max-width: 640px) {
   .tool-card {
     display: grid;
     grid-template-columns: 2.5rem minmax(0, 1fr);
@@ -1354,6 +1421,82 @@ textarea.output {
   .tool-icon {
     grid-row: span 3;
     margin: 0;
+  }
+}
+
+@media (orientation: landscape) and (max-width: 960px) and (max-height: 500px) {
+  .site-header {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 0;
+    padding: 0.25rem 1rem;
+  }
+
+  .status-bar,
+  .lang-btn {
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .status-bar {
+    gap: 0.4rem;
+  }
+
+  .tools-nav {
+    display: flex;
+    width: auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 0;
+    border-top: 0;
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+  }
+
+  .tools-nav a {
+    min-height: 2.25rem;
+    padding: 0 clamp(0.15rem, 0.7vw, 0.4rem);
+  }
+
+  .tools-nav a::after {
+    left: 0.3rem;
+    right: 0.3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .tools-nav {
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+  }
+
+  .status-bar {
+    gap: 0.4rem;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1040px) {
+  .site-header {
+    gap: 0.5rem;
+  }
+
+  .status-bar,
+  .lang-btn,
+  .tools-nav {
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+  }
+
+  .tools-nav a {
+    padding: 0 0.4rem;
+  }
+
+  .tools-nav a::after {
+    left: 0.4rem;
+    right: 0.4rem;
   }
 }
 

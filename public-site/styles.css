@@ -40,7 +40,7 @@
   /* No trailing `monospace` generic — on Windows that skips YaHei and lands on SimSun */
   --font-mono-latin: "Share Tech Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas;
   --font-mono: var(--font-mono-latin), monospace;
-  --font-body: "IBM Plex Sans", var(--font-cjk-sans);
+  --font-body: "Chakra Petch", var(--font-cjk-sans);
   --font-ui-mono: var(--font-mono-latin), var(--font-cjk-sans), sans-serif;
   --header-height: 4rem;
   --text-xs: 0.78rem;
