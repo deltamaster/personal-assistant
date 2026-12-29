@@ -71,6 +71,25 @@
     }
   }
 
+  const zoomScale = 1.6;
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+  function placeZoom(song) {
+    if (!finePointer.matches || !grid.classList.contains("is-marquee")) return;
+    const previous = song.style.transform;
+    song.style.transform = "none";
+    const rect = song.getBoundingClientRect();
+    song.style.transform = previous;
+    const bounds = stage.getBoundingClientRect();
+    const origin = logic.zoomOriginX(rect.left, rect.width, bounds.left, bounds.right, zoomScale);
+    song.style.setProperty("--zoom-origin", origin + "px");
+  }
+
+  grid.addEventListener("pointerover", function (event) {
+    const song = event.target.closest(".song");
+    if (song) placeZoom(song);
+  });
+
   search.addEventListener("input", render);
   pause.addEventListener("click", function () {
     paused = !paused;
