@@ -182,12 +182,22 @@
   margin-top: 0;
 }
 
+.insight-card-expand,
+.insight-card-full {
+  overflow: hidden;
+}
+
+.insight-card.is-expanded .insight-card-expand,
+.insight-card.is-expanded .insight-card-full {
+  overflow: visible;
+}
+
 .insight-expand-cue {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.18rem;
-  margin-top: 0.38rem;
+  margin-top: 0.5rem;
   color: var(--cyan);
   cursor: pointer;
 }

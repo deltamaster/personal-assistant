@@ -197,18 +197,29 @@
     return excerpts.find((node) => !node.hidden) || excerpts[0] || null;
   }
 
+  function lineHeightOf(node) {
+    if (!node) return 27;
+    const style = window.getComputedStyle(node);
+    const line = Number.parseFloat(style.lineHeight);
+    if (Number.isFinite(line) && line > 0) return line;
+    const size = Number.parseFloat(style.fontSize);
+    return Number.isFinite(size) && size > 0 ? size * 1.7 : 27;
+  }
+
   function measureCollapsedClip(card) {
     const copy = card.querySelector(".insight-card-copy");
     const excerpt = visibleExcerpt(card);
-    if (copy && !copy.hidden) {
-      const source = excerpt || copy;
-      const height = Math.ceil(source.getBoundingClientRect().height);
-      if (height > 0) return height;
-    }
     const full = visibleFull(card);
-    if (!full) return 48;
-    const line = Number.parseFloat(window.getComputedStyle(full).lineHeight) || 22;
-    return Math.ceil(line * 3);
+    const copyWasHidden = Boolean(copy?.hidden);
+    if (copy) copy.hidden = false;
+    const source = excerpt || copy;
+    const excerptHeight = source ? Math.ceil(source.scrollHeight || source.getBoundingClientRect().height) : 0;
+    if (copy) copy.hidden = copyWasHidden;
+    const line = lineHeightOf(full || source);
+    const lines = excerptHeight > 0 ? Math.max(1, Math.round(excerptHeight / line)) : 3;
+    const clip = Math.ceil(Math.max(excerptHeight, lines * line));
+    const fullHeight = full ? Math.ceil(full.scrollHeight) : clip;
+    return Math.min(Math.max(clip, Math.ceil(line)), fullHeight || clip);
   }
 
   function collapsedClip(card) {
@@ -494,6 +505,9 @@
     document.addEventListener("click", onDocumentClick);
     document.addEventListener("keydown", onDocumentKey);
     window.addEventListener("resize", reclipCollapsedCards);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => reclipCollapsedCards()).catch(() => {});
+    }
   }
 
   function init(options) {

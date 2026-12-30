@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "9";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "10";
 }
 
 function formatDate(iso, lang) {
