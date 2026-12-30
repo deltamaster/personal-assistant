@@ -158,7 +158,8 @@ jobs:
             --region "$FC_REGION"
 
           # Terraform creates the function on the same push. Wait if this job starts first.
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+          # CDN + FC apply often exceeds 5 minutes on a first Insights ship.
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
             if aliyun fc PUT "/2023-03-30/functions/${FC_FUNCTION}" \
               --body "{
                 \"code\": {
@@ -168,8 +169,8 @@ jobs:
               }"; then
               exit 0
             fi
-            echo "Function update failed (attempt ${attempt}/10). Waiting for Terraform to create ${FC_FUNCTION}."
-            sleep 30
+            echo "Function update failed (attempt ${attempt}/20). Waiting for Terraform to create ${FC_FUNCTION}."
+            sleep 45
           done
           echo "::error::${FC_FUNCTION} was not updated. Apply the ${STACK} Terraform stack, then re-run this workflow."
           exit 1

@@ -83,6 +83,8 @@
       show(true);
     })
     .catch(() => {
+      latest = [];
+      list.innerHTML = "";
       show(false);
     });
 

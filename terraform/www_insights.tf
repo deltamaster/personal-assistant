@@ -92,8 +92,9 @@ locals {
   )[0] : ""
 }
 
-# Route /insights, /insights/<slug>/, and /api/insights to the Insights function.
-# Do not use contains "/insights" — that would also steal /insights.css from OSS.
+# Route /insights HTML and GET /api/insights to the Insights function.
+# Aliyun URI conditions only accept matchOperator "contains" (same as www-songs).
+# Trailing-slash and /* values keep /insights.css and /insights.js on OSS.
 resource "alicloud_cdn_domain_config" "www_insights_path_rule" {
   count = var.create_www_site && var.create_cdn_domain ? 1 : 0
 
@@ -104,33 +105,13 @@ resource "alicloud_cdn_domain_config" "www_insights_path_rule" {
     arg_name = "rule"
     arg_value = jsonencode({
       match = {
-        logic = "or"
-        criteria = [
-          {
-            matchType     = "uri"
-            matchOperator = "equal"
-            matchValue    = ["/insights"]
-            negate        = false
-          },
-          {
-            matchType     = "uri"
-            matchOperator = "startwith"
-            matchValue    = ["/insights/"]
-            negate        = false
-          },
-          {
-            matchType     = "uri"
-            matchOperator = "equal"
-            matchValue    = ["/api/insights"]
-            negate        = false
-          },
-          {
-            matchType     = "uri"
-            matchOperator = "startwith"
-            matchValue    = ["/api/insights/"]
-            negate        = false
-          }
-        ]
+        logic = "and"
+        criteria = [{
+          matchType     = "uri"
+          matchOperator = "contains"
+          matchValue    = ["/insights", "/insights/", "/insights/*", "/api/insights"]
+          negate        = false
+        }]
       }
       name   = "www-insights"
       status = "enable"
