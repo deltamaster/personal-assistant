@@ -26,8 +26,14 @@ function publicOrigin() {
   return `https://${fromEnv.replace(/\/$/, "")}`;
 }
 
+const CODE_ASSET_VERSION = "32";
+
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "30";
+  const fromEnv = process.env.INSIGHTS_ASSET_VERSION?.trim() || "";
+  if (/^\d+$/.test(fromEnv) && Number(fromEnv) > Number(CODE_ASSET_VERSION)) {
+    return fromEnv;
+  }
+  return CODE_ASSET_VERSION;
 }
 
 function jsonForScript(value) {
@@ -144,14 +150,16 @@ function localizedTitle(insight, lang) {
   return pickLocalized(insight, lang, "title");
 }
 
-function bilingualServerTitle(zhTitle, enTitle, suffix) {
-  const zh = String(zhTitle ?? "").trim();
-  const en = String(enTitle ?? "").trim();
-  const parts = [];
-  if (zh) parts.push(zh);
-  if (en && en !== zh) parts.push(en);
-  if (suffix) parts.push(suffix);
-  return parts.join(" · ");
+function sideTitle(primary, fallback) {
+  const value = String(primary ?? "").trim();
+  if (value) return value;
+  return String(fallback ?? "").trim();
+}
+
+function bilingualServerTitle(zhTitle, enTitle) {
+  const zh = sideTitle(zhTitle, enTitle);
+  const en = sideTitle(enTitle, zhTitle);
+  return `Insights | 洞见 · ${en} | ${zh} · Hansen Hu`;
 }
 
 function renderedBody(insight, lang) {
@@ -225,7 +233,7 @@ function renderListPage(insights) {
   const zhDescription = "胡瀚森的洞见：短篇笔记，按标题或标签检索。";
   return (
     documentHead({
-      title: "洞见 · Insights · Hansen Hu",
+      title: "Insights | 洞见 · Hansen Hu",
       description: zhDescription,
       canonical,
       i18n: {
@@ -290,7 +298,7 @@ function renderArticlePage(insight) {
   `;
   const zhPageTitle = `${zhTitle.value || enTitle.value} · 洞见`;
   const enPageTitle = `${enTitle.value || zhTitle.value} · Insights`;
-  const serverTitle = bilingualServerTitle(insight.title_zh, insight.title_en, "洞见");
+  const serverTitle = bilingualServerTitle(insight.title_zh, insight.title_en);
   return (
     documentHead({
       title: serverTitle,
@@ -321,7 +329,7 @@ function renderNotFoundPage() {
   const zhDescription = "这篇洞见不存在或尚未发布。";
   return (
     documentHead({
-      title: "未找到 · Not found · 洞见",
+      title: "Insights | 洞见 · Not found | 未找到 · Hansen Hu",
       description: zhDescription,
       canonical,
       i18n: {

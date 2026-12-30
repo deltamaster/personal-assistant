@@ -102,10 +102,10 @@ test("GET article HTML 404s for drafts and unknown slugs", async () => {
     assert.match(draft.headers["cache-control"], /max-age=180/);
     assert.equal(draft.headers["content-disposition"], "inline");
     assert.match(draft.body, /未找到这篇洞见/);
-    assert.match(draft.body, /<title>未找到 · Not found · 洞见<\/title>/);
-    assert.match(draft.body, /property="og:title" content="未找到 · Not found · 洞见"/);
+    assert.match(draft.body, /<title>Insights \| 洞见 · Not found \| 未找到 · Hansen Hu<\/title>/);
+    assert.match(draft.body, /property="og:title" content="Insights \| 洞见 · Not found \| 未找到 · Hansen Hu"/);
     assert.match(draft.body, /"title":"Not found · Insights"/);
-    assert.match(draft.body, /insights\.js\?v=30/);
+    assert.match(draft.body, /insights\.js\?v=32/);
     assert.doesNotMatch(draft.body, /秘密/);
     const draftJson = await handler({
       requestContext: { http: { method: "GET", path: "/api/insights" } },
@@ -152,10 +152,10 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
     assert.match(response.body, /insight-share/);
-    assert.match(response.body, /insights-ui\.js\?v=30/);
-    assert.match(response.body, /insights\.css\?v=30/);
-    assert.match(response.body, /<title>已发布 · Published · 洞见<\/title>/);
-    assert.match(response.body, /property="og:title" content="已发布 · Published · 洞见"/);
+    assert.match(response.body, /insights-ui\.js\?v=32/);
+    assert.match(response.body, /insights\.css\?v=32/);
+    assert.match(response.body, /<title>Insights \| 洞见 · Published \| 已发布 · Hansen Hu<\/title>/);
+    assert.match(response.body, /property="og:title" content="Insights \| 洞见 · Published \| 已发布 · Hansen Hu"/);
     assert.match(response.body, /"title":"Published · Insights"/);
     assert.match(response.body, /id="insights-head-i18n"/);
     assert.match(response.body, /styles\.css\?v=13/);
@@ -184,9 +184,9 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /insight-card-heading/);
     assert.match(list.body, /insight-share/);
     assert.doesNotMatch(list.body, /insight-card-link/);
-    assert.match(list.body, /insights.css\?v=30/);
-    assert.match(list.body, /<title>洞见 · Insights · Hansen Hu<\/title>/);
-    assert.match(list.body, /property="og:title" content="洞见 · Insights · Hansen Hu"/);
+    assert.match(list.body, /insights.css\?v=32/);
+    assert.match(list.body, /<title>Insights \| 洞见 · Hansen Hu<\/title>/);
+    assert.match(list.body, /property="og:title" content="Insights \| 洞见 · Hansen Hu"/);
     assert.match(list.body, /"title":"Insights · Hansen Hu"/);
     assert.match(list.body, /insight-share-icon/);
     assert.match(list.body, /insight-card-full/);
@@ -200,5 +200,58 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /"body_zh":"中文正文"/);
   } finally {
     index.loadInsights = originalLoad;
+  }
+});
+
+test("article server title repeats the available title when one language is missing", async () => {
+  const index = require("./index");
+  const originalLoad = index.loadInsights;
+  const previousAsset = process.env.INSIGHTS_ASSET_VERSION;
+  process.env.INSIGHTS_ASSET_VERSION = "29";
+  index.loadInsights = async () => [
+    {
+      id: "zh-only",
+      slug: "zh-only",
+      title_zh: "只有中文",
+      title_en: "",
+      body_zh: "正文",
+      body_en: "",
+      tags: [],
+      status: "published",
+      created_at: "2026-12-01T00:00:00.000Z",
+      modified_at: "2026-12-01T00:00:00.000Z",
+    },
+    {
+      id: "en-only",
+      slug: "en-only",
+      title_zh: "",
+      title_en: "English only",
+      body_zh: "",
+      body_en: "Body",
+      tags: [],
+      status: "published",
+      created_at: "2026-12-01T00:00:00.000Z",
+      modified_at: "2026-12-01T00:00:00.000Z",
+    },
+  ];
+  try {
+    const zhOnly = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/zh-only/" } },
+    });
+    assert.equal(zhOnly.statusCode, 200);
+    assert.match(zhOnly.body, /<title>Insights \| 洞见 · 只有中文 \| 只有中文 · Hansen Hu<\/title>/);
+    assert.match(zhOnly.body, /property="og:title" content="Insights \| 洞见 · 只有中文 \| 只有中文 · Hansen Hu"/);
+    assert.match(zhOnly.body, /insights\.js\?v=32/);
+
+    const enOnly = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/en-only/" } },
+    });
+    assert.equal(enOnly.statusCode, 200);
+    assert.match(enOnly.body, /<title>Insights \| 洞见 · English only \| English only · Hansen Hu<\/title>/);
+    assert.match(enOnly.body, /property="og:title" content="Insights \| 洞见 · English only \| English only · Hansen Hu"/);
+  } finally {
+    index.loadInsights = originalLoad;
+    if (previousAsset === undefined) delete process.env.INSIGHTS_ASSET_VERSION;
+    else process.env.INSIGHTS_ASSET_VERSION = previousAsset;
   }
 });
