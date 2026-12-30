@@ -206,20 +206,61 @@
     return Number.isFinite(size) && size > 0 ? size * 1.7 : 27;
   }
 
-  function measureCollapsedClip(card) {
+  function lineRects(node) {
+    if (!node) return [];
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const lines = [];
+    for (const rect of range.getClientRects()) {
+      if (rect.width < 1 || rect.height < 2) continue;
+      const existing = lines.find((line) => Math.abs(line.top - rect.top) < 2);
+      if (existing) {
+        existing.top = Math.min(existing.top, rect.top);
+        existing.bottom = Math.max(existing.bottom, rect.bottom);
+      } else {
+        lines.push({ top: rect.top, bottom: rect.bottom });
+      }
+    }
+    lines.sort((a, b) => a.top - b.top);
+    return lines;
+  }
+
+  function excerptLineCount(card) {
     const copy = card.querySelector(".insight-card-copy");
     const excerpt = visibleExcerpt(card);
-    const full = visibleFull(card);
     const copyWasHidden = Boolean(copy?.hidden);
     if (copy) copy.hidden = false;
-    const source = excerpt || copy;
-    const excerptHeight = source ? Math.ceil(source.scrollHeight || source.getBoundingClientRect().height) : 0;
+    const count = Math.max(1, lineRects(excerpt || copy).length);
     if (copy) copy.hidden = copyWasHidden;
-    const line = lineHeightOf(full || source);
-    const lines = excerptHeight > 0 ? Math.max(1, Math.round(excerptHeight / line)) : 3;
-    const clip = Math.ceil(Math.max(excerptHeight, lines * line));
-    const fullHeight = full ? Math.ceil(full.scrollHeight) : clip;
-    return Math.min(Math.max(clip, Math.ceil(line)), fullHeight || clip);
+    return count;
+  }
+
+  function measureCollapsedClip(card) {
+    const expand = card.querySelector(".insight-card-expand");
+    const full = visibleFull(card);
+    if (!expand || !full) return 48;
+    const linesWanted = excerptLineCount(card);
+    const previousMax = expand.style.maxHeight;
+    const previousOverflow = expand.style.overflow;
+    expand.style.maxHeight = "none";
+    expand.style.overflow = "visible";
+    const boxes = lineRects(full);
+    const expandTop = expand.getBoundingClientRect().top;
+    const line = lineHeightOf(full);
+    const fullHeight = Math.ceil(Math.max(full.scrollHeight, expand.scrollHeight));
+    expand.style.maxHeight = previousMax;
+    expand.style.overflow = previousOverflow;
+    if (!boxes.length) return Math.ceil(line);
+    const index = Math.min(linesWanted, boxes.length) - 1;
+    const last = boxes[index];
+    const lineBoxBottom = Math.max(last.bottom, last.top + line);
+    let clip = Math.ceil(lineBoxBottom - expandTop + 1);
+    const next = boxes[index + 1];
+    if (next) {
+      const nextGlyphTop = next.top - expandTop;
+      if (clip > nextGlyphTop - 1) clip = Math.max(Math.ceil(last.bottom - expandTop + 1), Math.floor(nextGlyphTop - 1));
+    }
+    return Math.min(Math.max(clip, Math.ceil(last.bottom - expandTop + 1)), fullHeight || clip);
   }
 
   function collapsedClip(card) {
@@ -239,20 +280,15 @@
     const full = Math.ceil(expand.scrollHeight);
     expand.style.transition = reduce ? "none" : "";
     expand.style.opacity = "1";
+    expand.style.overflow = "hidden";
     if (expanded) {
       if (reduce) {
-        expand.style.maxHeight = "none";
+        expand.style.maxHeight = `${Math.max(full, clip)}px`;
         return;
       }
       expand.style.maxHeight = `${Math.max(clip, 1)}px`;
       void expand.offsetHeight;
       expand.style.maxHeight = `${Math.max(full, clip)}px`;
-      const done = (event) => {
-        if (event && event.target !== expand) return;
-        if (card.classList.contains("is-expanded")) expand.style.maxHeight = "none";
-        expand.removeEventListener("transitionend", done);
-      };
-      expand.addEventListener("transitionend", done);
       return;
     }
     if (expand.style.maxHeight === "none" || !expand.style.maxHeight) {

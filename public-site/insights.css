@@ -187,6 +187,8 @@
   overflow: hidden;
 }
 
+.insight-card.is-truncated .insight-card-expand,
+.insight-card.is-truncated .insight-card-full,
 .insight-card.is-expanded .insight-card-expand,
 .insight-card.is-expanded .insight-card-full {
   overflow: hidden;
@@ -197,7 +199,9 @@
   flex-direction: column;
   align-items: center;
   gap: 0.18rem;
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
+  position: relative;
+  z-index: 1;
   color: var(--cyan);
   cursor: pointer;
 }
@@ -207,7 +211,7 @@
   width: 2.6rem;
   height: 2px;
   background: var(--cyan);
-  box-shadow: 0 0 8px rgba(46, 232, 245, 0.85), 0 0 16px rgba(46, 232, 245, 0.35);
+  box-shadow: 0 0 5px rgba(46, 232, 245, 0.65);
 }
 
 .insight-expand-cue-arrow {
@@ -512,7 +516,7 @@
 }
 
 #insights .insight-expand-cue {
-  margin-top: 0.28rem;
+  margin-top: 0.62rem;
 }
 
 #insights .insight-card-excerpt {
