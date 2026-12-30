@@ -163,6 +163,45 @@ resource "alicloud_cdn_domain_config" "www_insights_origin_host" {
   depends_on = [alicloud_cdn_domain_config.www_insights_origin]
 }
 
+# FC 3.0 built-in HTTP triggers reserve Content-Disposition and always send
+# `attachment` on *.fcapp.run. The function header is ignored. Rewrite at the
+# CDN so browsers render /insights HTML. Separate condition because each rule
+# may have only one child (origin_dns_host already occupies www-insights).
+resource "alicloud_cdn_domain_config" "www_insights_inline_rule" {
+  count = var.create_www_site && var.create_cdn_domain ? 1 : 0
+
+  domain_name   = alicloud_cdn_domain_new.www[0].domain_name
+  function_name = "condition"
+
+  function_args {
+    arg_name = "rule"
+    arg_value = jsonencode(merge(local.www_insights_cdn_match, {
+      name = "www-insights-inline"
+    }))
+  }
+}
+
+resource "alicloud_cdn_domain_config" "www_insights_inline_header" {
+  count = var.create_www_site && var.create_cdn_domain ? 1 : 0
+
+  domain_name   = alicloud_cdn_domain_new.www[0].domain_name
+  function_name = "set_resp_header"
+  parent_id     = alicloud_cdn_domain_config.www_insights_inline_rule[0].config_id
+
+  function_args {
+    arg_name  = "header_operation_type"
+    arg_value = "modify"
+  }
+  function_args {
+    arg_name  = "key"
+    arg_value = "Content-Disposition"
+  }
+  function_args {
+    arg_name  = "value"
+    arg_value = "inline"
+  }
+}
+
 # Article and list HTML: 1-day edge TTL. Origin Cache-Control is honored so 404s stay short.
 resource "alicloud_cdn_domain_config" "www_insights_html_cache" {
   count = var.create_www_site && var.create_cdn_domain ? 1 : 0

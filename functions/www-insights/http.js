@@ -62,8 +62,9 @@ function responseHeaders(contentType, cacheControl) {
   return {
     "content-type": contentType,
     "cache-control": cacheControl,
-    // FC HTTP trigger defaults to Content-Disposition: attachment, which
-    // makes Chrome download HTML as download.html / ERR_INVALID_RESPONSE.
+    // Intent: browsers should render HTML. FC 3.0 still forces
+    // Content-Disposition: attachment on *.fcapp.run and ignores this
+    // reserved header. CDN rewrites it to inline (www_insights_inline_header).
     "content-disposition": "inline",
   };
 }
