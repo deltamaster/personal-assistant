@@ -208,17 +208,22 @@
 
   function lineRects(node) {
     if (!node) return [];
-    const range = document.createRange();
-    range.selectNodeContents(node);
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     const lines = [];
-    for (const rect of range.getClientRects()) {
-      if (rect.width < 1 || rect.height < 2) continue;
-      const existing = lines.find((line) => Math.abs(line.top - rect.top) < 2);
-      if (existing) {
-        existing.top = Math.min(existing.top, rect.top);
-        existing.bottom = Math.max(existing.bottom, rect.bottom);
-      } else {
-        lines.push({ top: rect.top, bottom: rect.bottom });
+    while (walker.nextNode()) {
+      const textNode = walker.currentNode;
+      if (!String(textNode.nodeValue || "").trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(textNode);
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 1 || rect.height < 2) continue;
+        const existing = lines.find((line) => Math.abs(line.top - rect.top) < 2);
+        if (existing) {
+          existing.top = Math.min(existing.top, rect.top);
+          existing.bottom = Math.max(existing.bottom, rect.bottom);
+        } else {
+          lines.push({ top: rect.top, bottom: rect.bottom });
+        }
       }
     }
     lines.sort((a, b) => a.top - b.top);
