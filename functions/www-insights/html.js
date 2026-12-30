@@ -144,6 +144,16 @@ function localizedTitle(insight, lang) {
   return pickLocalized(insight, lang, "title");
 }
 
+function bilingualServerTitle(zhTitle, enTitle, suffix) {
+  const zh = String(zhTitle ?? "").trim();
+  const en = String(enTitle ?? "").trim();
+  const parts = [];
+  if (zh) parts.push(zh);
+  if (en && en !== zh) parts.push(en);
+  if (suffix) parts.push(suffix);
+  return parts.join(" · ");
+}
+
 function renderedBody(insight, lang) {
   const picked = pickLocalized(insight, lang, "body");
   return `${picked.fallback ? fallbackHint(lang) : ""}${renderInsightMarkdown(picked.value)}`;
@@ -215,7 +225,7 @@ function renderListPage(insights) {
   const zhDescription = "胡瀚森的洞见：短篇笔记，按标题或标签检索。";
   return (
     documentHead({
-      title: zhTitle,
+      title: "洞见 · Insights · Hansen Hu",
       description: zhDescription,
       canonical,
       i18n: {
@@ -280,9 +290,10 @@ function renderArticlePage(insight) {
   `;
   const zhPageTitle = `${zhTitle.value || enTitle.value} · 洞见`;
   const enPageTitle = `${enTitle.value || zhTitle.value} · Insights`;
+  const serverTitle = bilingualServerTitle(insight.title_zh, insight.title_en, "洞见");
   return (
     documentHead({
-      title: zhPageTitle,
+      title: serverTitle,
       description: zhDescription,
       canonical,
       jsonLd,
@@ -310,7 +321,7 @@ function renderNotFoundPage() {
   const zhDescription = "这篇洞见不存在或尚未发布。";
   return (
     documentHead({
-      title: zhTitle,
+      title: "未找到 · Not found · 洞见",
       description: zhDescription,
       canonical,
       i18n: {

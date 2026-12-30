@@ -102,7 +102,8 @@ test("GET article HTML 404s for drafts and unknown slugs", async () => {
     assert.match(draft.headers["cache-control"], /max-age=180/);
     assert.equal(draft.headers["content-disposition"], "inline");
     assert.match(draft.body, /未找到这篇洞见/);
-    assert.match(draft.body, /<title>未找到 · 洞见<\/title>/);
+    assert.match(draft.body, /<title>未找到 · Not found · 洞见<\/title>/);
+    assert.match(draft.body, /property="og:title" content="未找到 · Not found · 洞见"/);
     assert.match(draft.body, /"title":"Not found · Insights"/);
     assert.match(draft.body, /insights\.js\?v=25/);
     assert.doesNotMatch(draft.body, /秘密/);
@@ -153,7 +154,8 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /insight-share/);
     assert.match(response.body, /insights-ui\.js\?v=25/);
     assert.match(response.body, /insights\.css\?v=25/);
-    assert.match(response.body, /<title>已发布 · 洞见<\/title>/);
+    assert.match(response.body, /<title>已发布 · Published · 洞见<\/title>/);
+    assert.match(response.body, /property="og:title" content="已发布 · Published · 洞见"/);
     assert.match(response.body, /"title":"Published · Insights"/);
     assert.match(response.body, /id="insights-head-i18n"/);
     assert.match(response.body, /styles\.css\?v=13/);
@@ -183,7 +185,8 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /insight-share/);
     assert.doesNotMatch(list.body, /insight-card-link/);
     assert.match(list.body, /insights.css\?v=25/);
-    assert.match(list.body, /<title>洞见 · Hansen Hu<\/title>/);
+    assert.match(list.body, /<title>洞见 · Insights · Hansen Hu<\/title>/);
+    assert.match(list.body, /property="og:title" content="洞见 · Insights · Hansen Hu"/);
     assert.match(list.body, /"title":"Insights · Hansen Hu"/);
     assert.match(list.body, /insight-share-icon/);
     assert.match(list.body, /insight-card-full/);
