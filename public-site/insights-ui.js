@@ -286,21 +286,18 @@
     expand.style.transition = reduce ? "none" : "";
     expand.style.opacity = "1";
     expand.style.overflow = "hidden";
-    if (expanded) {
-      if (reduce) {
-        expand.style.maxHeight = `${Math.max(full, clip)}px`;
-        return;
-      }
-      expand.style.maxHeight = `${Math.max(clip, 1)}px`;
-      void expand.offsetHeight;
-      expand.style.maxHeight = `${Math.max(full, clip)}px`;
+    const target = expanded ? Math.max(full, clip) : Math.max(clip, 1);
+    if (reduce) {
+      expand.style.height = `${target}px`;
+      expand.style.maxHeight = `${target}px`;
       return;
     }
-    if (expand.style.maxHeight === "none" || !expand.style.maxHeight) {
-      expand.style.maxHeight = `${Math.max(full, clip)}px`;
-      void expand.offsetHeight;
-    }
-    expand.style.maxHeight = `${Math.max(clip, 1)}px`;
+    const current = expand.getBoundingClientRect().height;
+    expand.style.height = `${Math.max(current, 1)}px`;
+    expand.style.maxHeight = `${Math.max(current, 1)}px`;
+    void expand.offsetHeight;
+    expand.style.height = `${target}px`;
+    expand.style.maxHeight = `${target}px`;
   }
 
   function ensureCue(card) {

@@ -167,7 +167,8 @@
   overflow: hidden;
   max-height: 0;
   opacity: 1;
-  transition: max-height 320ms ease;
+  contain: paint;
+  transition: height 320ms ease, max-height 320ms ease;
 }
 
 .insight-card.is-truncated .insight-card-expand {
