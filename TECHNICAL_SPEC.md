@@ -41,7 +41,7 @@ Two layers:
 
 Public dashboard pages: `/auth/signin/`, `/auth/error/`. Sign-in POSTs to `/api/auth/signin/microsoft-entra-id/` after fetching CSRF. Error page copy is in `app/auth/error/page.tsx` (access denied, OAuth callback, and configuration cases).
 
-The public site `GET /api/songs` on `www.huhansen.cn` is served by FC `www-songs` with no session.
+The public site `GET /api/songs` on `www.huhansen.cn` is served by FC `www-songs` with no session. Public Insights HTML (`/insights/`, `/insights/<slug>/`) and `GET /api/insights` are served by FC `www-insights` with no session.
 
 ### API handler pattern
 
@@ -63,7 +63,7 @@ Dummy-data flags are documented in [AGENTS.md](./AGENTS.md).
 
 ## Database (Tablestore / OTS)
 
-Wide-column NoSQL. PK set at table creation; other columns schemaless. Terraform provisions **8 tables** on every dashboard stack (`terraform/locals.tf`), including `www_songs`.
+Wide-column NoSQL. PK set at table creation; other columns schemaless. Terraform provisions **9 tables** on every dashboard stack (`terraform/locals.tf`), including `www_songs` and `www_insights`.
 
 ### Query strategy — no search indexes
 
@@ -132,6 +132,19 @@ On Shanghai prod, posters are copied onto the public web bucket at `movies/poste
 
 `name`, `singers` (JSON array), `tags` (JSON array), `status` (`OK` / `HIDDEN`, derived so older public readers still hide tagged songs). Empty tags mean public. Tags `hidden` and `learning` omit the song from `www.huhansen.cn/songs`. IDs are generated as `r` + 5 alphanumeric characters when omitted.
 
+#### `www_insights` — PK: `insight_id` (String, UUID)
+
+| Attribute | Type | Notes |
+|---|---|---|
+| `slug` | String | Owner-typed; unique; immutable after create; `[a-z0-9]+(?:-[a-z0-9]+)*`, max 80; reserved `api` rejected; required to publish |
+| `title_zh`, `title_en` | String | Either side may be empty; public pages fall back to the other language |
+| `body_zh`, `body_en` | String | Markdown source. No raw HTML, no images. Public HTML is sanitized with code highlighting |
+| `tags` | String | JSON array; free-form; songs-style normalize (lowercase Latin, hyphenate spaces) |
+| `status` | String | `draft` or `published`. Public reads return published only |
+| `created_at`, `modified_at` | String | ISO 8601. Public lists sort by `created_at` descending |
+
+Public lookup is GetRange + filter (no search index). Pretty URLs `/insights/<slug>/` are rendered by FC `www-insights`. CDN caches article HTML ~1 day and `GET /api/insights` ~5 minutes; dashboard writes attempt a CDN purge.
+
 ### Computed field policy
 
 On create/update, if `quantity` and `current_nav` are both set, `current_value = quantity * current_nav`. Then:
@@ -197,25 +210,45 @@ GET returns `{ movies, stats }`. The UI can add movies; PUT is available on the 
 
 GET returns `{ songs }` including hidden/learning rows. Public listing is only on `www.huhansen.cn`.
 
+### Insights (dashboard)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | `/api/insights` | Session required. GET returns `{ insights }` including drafts, sorted by `modified_at` |
+| PUT/DELETE | `/api/insights/[id]` | Slug cannot change after create. Publish/unpublish via `status`. Attempts CDN purge of the article URL, `/insights/`, and `/api/insights` |
+| POST | `/api/insights/preview` | `{ markdown }` → `{ html }` with the same sanitizer as the public renderer |
+
 ### Public songs
 
 | Method | Path | Auth |
 |---|---|---|
 | GET/HEAD | `https://www.huhansen.cn/api/songs` | None. FC `www-songs` returns listed songs as `{ id, name, singers }[]` |
 
+### Public insights
+
+| Method | Path | Auth |
+|---|---|---|
+| GET/HEAD | `https://www.huhansen.cn/insights/` | None. FC `www-insights` returns list HTML (both languages in one document) |
+| GET/HEAD | `https://www.huhansen.cn/insights/<slug>/` | None. Full article HTML, or HTTP 404 for missing/unpublished slugs |
+| GET/HEAD | `https://www.huhansen.cn/api/insights` | None. `{ insights: [...] }` published rows only, `created_at` desc |
+| GET/HEAD | `https://www.huhansen.cn/insights/sitemap.xml` | None. Published article URLs |
+
+CDN: article HTML ~1 day (`Cache-Control` honored so 404s stay ~3 minutes); JSON ~5 minutes. Do not copy the songs 1s TTL onto article HTML.
+
 ---
 
 ## UI
 
-Next.js App Router, Tailwind CSS, custom components. Dark theme. Nav tabs: Dashboard, Movies, Portfolio, Travel, Songs.
+Next.js App Router, Tailwind CSS, custom components. Dark theme. Nav tabs: Dashboard, Movies, Portfolio, Travel, Songs, Insights.
 
 | Route | Key elements |
 |---|---|
-| **`/` Dashboard** | Welcome hub with links to the four modules |
+| **`/` Dashboard** | Welcome hub with links to the five modules |
 | **`/portfolio/`** | NAV, PnL, return, defensive ratio (R1+R2), NAV history from snapshots, R1–R5 bars, bank/asset donuts; stale banner and red row marker if R4/R5 `updated_at` >30d or R3 >90d; amounts hidden until the eye toggle; redeem control |
 | **`/travel/`** | Stats, China SVG map with province visits plus flight/train arcs, client-side search, timeline, add/edit/delete visits, photo upload/delete |
 | **`/movies/`** | Add form, search/year/min-rating filters, poster grid, year (or decade) bars, top directors, five-star list |
 | **`/songs/`** | Add/edit/delete, Learning/Hidden tags, visibility filters, search |
+| **`/insights/`** | Bilingual markdown editor, tags, draft/publish, preview, delete |
 
 Module pages cache OTS JSON in `localStorage` (`lib/use-ots-cache.ts`, 60s TTL, 5 min poll while visible).
 
@@ -233,6 +266,7 @@ Module pages cache OTS JSON in `localStorage` (`lib/use-ots-cache.ts`, 60s TTL, 
 - **Static UI:** `npm run build` (`scripts/build-static.mjs` stashes `app/api`) → sync `out/` to the web bucket
 - **API:** `npm run build:api` then `npm run package:api` → `api.zip` with `bootstrap` + bundled Node linux-x64 → FC `custom.debian10`
 - **Public songs function:** `functions/www-songs/` → FC `nodejs20`
+- **Public insights function:** `functions/www-insights/` → FC `nodejs20` (HTML + JSON)
 
 API routes are excluded from static export. A local `Dockerfile` exists for optional container runs; production deploy uses the zip runtime.
 

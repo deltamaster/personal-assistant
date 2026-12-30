@@ -65,6 +65,7 @@ const TABLES = {
   pd_flights: "flight_id",
   pd_trains: "train_id",
   pd_movies: "douban_subject_id",
+  www_insights: "insight_id",
 };
 
 // --- dummy rows (see scripts/qa-seed-data.mjs) ---

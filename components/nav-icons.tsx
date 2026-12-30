@@ -1,4 +1,4 @@
-export type NavIconName = "home" | "movies" | "portfolio" | "travel" | "songs";
+export type NavIconName = "home" | "movies" | "portfolio" | "travel" | "songs" | "insights";
 
 const PATHS: Record<NavIconName, React.ReactNode> = {
   home: (
@@ -30,6 +30,13 @@ const PATHS: Record<NavIconName, React.ReactNode> = {
       <path d="M9 18V5l11-2v13" />
       <circle cx="6" cy="18" r="3" />
       <circle cx="17" cy="16" r="3" />
+    </>
+  ),
+  insights: (
+    <>
+      <path d="M5 4h14v12H5z" />
+      <path d="M8 8h8M8 12h5" />
+      <path d="M9 16v4h6v-4" />
     </>
   ),
 };

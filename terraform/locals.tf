@@ -55,6 +55,11 @@ locals {
       pk_name = "song_id"
       pk_type = "String"
     }
+    # Public Insights. The dashboard edits it; www-insights renders HTML/JSON. No search index.
+    www_insights = {
+      pk_name = "insight_id"
+      pk_type = "String"
+    }
   }
 
   fc_env = {
@@ -76,6 +81,8 @@ locals {
     # Public bucket that stores visit photos, served via CDN /* at AUTH_URL.
     OSS_WEB_BUCKET   = var.oss_web_bucket
     OSS_MEDIA_BUCKET = var.oss_web_bucket
+    WWW_DOMAIN         = var.www_domain
+    WWW_PUBLIC_ORIGIN  = var.create_www_site ? "https://${var.www_domain}" : ""
     PORT             = "9000"
     HOSTNAME         = "0.0.0.0"
     PATH             = "/code/node/bin:/usr/local/bin:/usr/bin:/bin"

@@ -18,4 +18,5 @@ create_cdn_domain = true
 create_www_site         = true
 www_domain              = "www-qa.huhansen.com"
 oss_www_bucket          = "huhansen-www-qa"
-www_songs_function_name = "www-songs-qa"
+www_songs_function_name    = "www-songs-qa"
+www_insights_function_name = "www-insights-qa"

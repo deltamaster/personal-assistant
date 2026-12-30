@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.huhansen.cn/sitemap.xml
+Sitemap: https://www.huhansen.cn/insights/sitemap.xml

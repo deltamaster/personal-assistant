@@ -66,6 +66,25 @@ resource "alicloud_cdn_domain_new" "www" {
   }
 }
 
+# Per-origin Host for the OSS source. Extra origin_host rows for FC (songs,
+# insights) can leave unmatched origins with Host = the CDN domain, which OSS
+# rejects (InvalidBucketName / NonCnameForbidden on www-qa).
+resource "alicloud_cdn_domain_config" "www_oss_origin_host" {
+  count = var.create_www_site && var.create_cdn_domain ? 1 : 0
+
+  domain_name   = alicloud_cdn_domain_new.www[0].domain_name
+  function_name = "origin_host"
+
+  function_args {
+    arg_name  = "origin"
+    arg_value = "${var.oss_www_bucket}.${local.oss_endpoint}"
+  }
+  function_args {
+    arg_name  = "host"
+    arg_value = "${var.oss_www_bucket}.${local.oss_endpoint}"
+  }
+}
+
 resource "alicloud_cdn_domain_config" "www_force_https" {
   count = local.www_cdn_https_active ? 1 : 0
 
@@ -111,7 +130,7 @@ resource "alicloud_cdn_domain_config" "www_html_short_cache" {
   }
 }
 
-# /songs/ → /songs/index.html. Skip /api/* so the song list function keeps that path.
+# /songs/ → /songs/index.html. Skip /api/* and /insights so Insights HTML stays on FC.
 # OSS REST has no directory index: /songs/ was returning the bucket homepage.
 # Already live on www.huhansen.cn (ConfigId 524411497766912, sequence 2).
 # Import before the next Shanghai apply, or Terraform creates a second copy:
@@ -124,7 +143,7 @@ resource "alicloud_cdn_domain_config" "www_subdir_index_rewrite" {
 
   function_args {
     arg_name  = "source_url"
-    arg_value = "^/(?!api/)(.+/)$"
+    arg_value = "^/(?!api/|insights(?:/|$))(.+/)$"
   }
   function_args {
     arg_name  = "target_url"
@@ -150,7 +169,7 @@ resource "alicloud_cdn_domain_config" "www_no_slash_index_rewrite" {
 
   function_args {
     arg_name  = "source_url"
-    arg_value = "^/(?!api/)((?:[^./]+/)*[^./]+)$"
+    arg_value = "^/(?!api/|insights(?:/|$))((?:[^./]+/)*[^./]+)$"
   }
   function_args {
     arg_name  = "target_url"

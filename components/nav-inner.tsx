@@ -12,6 +12,7 @@ const links: { href: string; label: string; icon: NavIconName }[] = [
   { href: "/portfolio/", label: "Portfolio", icon: "portfolio" },
   { href: "/travel/", label: "Travel", icon: "travel" },
   { href: "/songs/", label: "Songs", icon: "songs" },
+  { href: "/insights/", label: "Insights", icon: "insights" },
 ];
 
 export function NavInner() {
@@ -26,7 +27,7 @@ export function NavInner() {
       <div className="mx-auto flex min-w-0 max-w-6xl items-center justify-between gap-3 px-4 py-2 md:px-6">
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] md:static md:flex md:min-w-0 md:gap-1 md:border-0 md:bg-transparent md:pb-0"
+          className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-[var(--border)] bg-[var(--card)] pb-[env(safe-area-inset-bottom)] md:static md:flex md:min-w-0 md:gap-1 md:border-0 md:bg-transparent md:pb-0"
         >
           {links.map(({ href, label, icon }) => {
             const active =

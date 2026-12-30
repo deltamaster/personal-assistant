@@ -13,7 +13,7 @@ cdn_https_enabled = true
 # CAS InstanceId cas_dv-cn-6tf53j7s700l → CertificateId for CDN cert_type=cas
 cdn_cas_cert_id = "29257116"
 
-# Public personal site — www.huhansen.cn (static pages + /api/songs → FC www-songs)
+# Public personal site — www.huhansen.cn (static pages + /api/songs → www-songs + /insights → www-insights)
 create_www_site   = true
 www_domain        = "www.huhansen.cn"
 oss_www_bucket    = "huhansen-www"

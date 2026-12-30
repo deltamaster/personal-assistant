@@ -62,6 +62,7 @@ jobs:
               echo "OSS_WEB_BUCKET=huhansen-web" >> "$GITHUB_ENV"
               echo "AUTH_URL=https://pd.huhansen.cn" >> "$GITHUB_ENV"
               echo "OTS_INSTANCE_NAME=pd-dashboard" >> "$GITHUB_ENV"
+              echo "WWW_DOMAIN=www.huhansen.cn" >> "$GITHUB_ENV"
               ;;
             qa)
               echo "FC_REGION=ap-southeast-1" >> "$GITHUB_ENV"
@@ -72,6 +73,7 @@ jobs:
               echo "OSS_WEB_BUCKET=pd-web-qa" >> "$GITHUB_ENV"
               echo "AUTH_URL=https://pd-qa.huhansen.com" >> "$GITHUB_ENV"
               echo "OTS_INSTANCE_NAME=pd-dash-qa" >> "$GITHUB_ENV"
+              echo "WWW_DOMAIN=www-qa.huhansen.com" >> "$GITHUB_ENV"
               ;;
             *)
               echo "::error::Unknown stack: $STACK"
@@ -204,6 +206,7 @@ jobs:
             --arg oss_web "$OSS_WEB_BUCKET" \
             --arg oss_region "$OSS_VAULT_REGION" \
             --arg oss_endpoint "$OSS_ENDPOINT" \
+            --arg www_domain "$WWW_DOMAIN" \
             '.environmentVariables = ((.environmentVariables // {}) + {
               AUTH_URL: $auth_url,
               ALIBABA_CLOUD_ACCESS_KEY_ID: $ak,
@@ -218,6 +221,8 @@ jobs:
               OSS_MEDIA_BUCKET: $oss_web,
               OSS_VAULT_REGION: $oss_region,
               OSS_VAULT_ENDPOINT: $oss_endpoint,
+              WWW_DOMAIN: $www_domain,
+              WWW_PUBLIC_ORIGIN: ("https://" + $www_domain),
               PATH: "/code/node/bin:/usr/local/bin:/usr/bin:/bin"
             })
             | .customRuntimeConfig = {
