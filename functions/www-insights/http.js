@@ -58,13 +58,20 @@ function parseRequest(event) {
   return { method, path, query };
 }
 
+function responseHeaders(contentType, cacheControl) {
+  return {
+    "content-type": contentType,
+    "cache-control": cacheControl,
+    // FC HTTP trigger defaults to Content-Disposition: attachment, which
+    // makes Chrome download HTML as download.html / ERR_INVALID_RESPONSE.
+    "content-disposition": "inline",
+  };
+}
+
 function jsonResponse(statusCode, body, cacheControl = "public, max-age=300") {
   return {
     statusCode,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": cacheControl,
-    },
+    headers: responseHeaders("application/json; charset=utf-8", cacheControl),
     body: typeof body === "string" ? body : JSON.stringify(body),
   };
 }
@@ -72,10 +79,7 @@ function jsonResponse(statusCode, body, cacheControl = "public, max-age=300") {
 function htmlResponse(statusCode, body, cacheControl) {
   return {
     statusCode,
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": cacheControl,
-    },
+    headers: responseHeaders("text/html; charset=utf-8", cacheControl),
     body,
   };
 }
@@ -83,10 +87,7 @@ function htmlResponse(statusCode, body, cacheControl) {
 function xmlResponse(statusCode, body, cacheControl) {
   return {
     statusCode,
-    headers: {
-      "content-type": "application/xml; charset=utf-8",
-      "cache-control": cacheControl,
-    },
+    headers: responseHeaders("application/xml; charset=utf-8", cacheControl),
     body,
   };
 }

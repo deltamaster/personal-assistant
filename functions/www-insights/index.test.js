@@ -100,6 +100,7 @@ test("GET article HTML 404s for drafts and unknown slugs", async () => {
     });
     assert.equal(draft.statusCode, 404);
     assert.match(draft.headers["cache-control"], /max-age=180/);
+    assert.equal(draft.headers["content-disposition"], "inline");
     assert.match(draft.body, /未找到这篇洞见/);
     assert.doesNotMatch(draft.body, /秘密/);
 
@@ -135,6 +136,7 @@ test("GET published article returns both languages in one HTML document", async 
     });
     assert.equal(response.statusCode, 200);
     assert.match(response.headers["cache-control"], /max-age=86400/);
+    assert.equal(response.headers["content-disposition"], "inline");
     assert.match(response.body, /已发布/);
     assert.match(response.body, /Published/);
     assert.match(response.body, /中文正文/);
