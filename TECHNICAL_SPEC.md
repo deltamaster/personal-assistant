@@ -230,7 +230,7 @@ GET returns `{ songs }` including hidden/learning rows. Public listing is only o
 |---|---|---|
 | GET/HEAD | `https://www.huhansen.cn/insights/` | None. FC `www-insights` returns list HTML (both languages in one document) |
 | GET/HEAD | `https://www.huhansen.cn/insights/<slug>/` | None. Full article HTML, or HTTP 404 for missing/unpublished slugs |
-| GET/HEAD | `https://www.huhansen.cn/api/insights` | None. `{ insights: [...] }` published rows only, `created_at` desc |
+| GET/HEAD | `https://www.huhansen.cn/api/insights` | None. `{ insights: [...] }` published rows only, `created_at` desc. Each item includes published `body_zh` / `body_en` and sanitized `html_zh` / `html_en` so the homepage can expand without a second fetch. Drafts stay omitted. |
 | GET/HEAD | `https://www.huhansen.cn/insights/sitemap.xml` | None. Published article URLs |
 
 CDN: article HTML ~1 day (`Cache-Control` honored so 404s stay ~3 minutes); JSON ~5 minutes. Do not copy the songs 1s TTL onto article HTML.

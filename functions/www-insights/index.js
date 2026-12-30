@@ -158,7 +158,14 @@ exports.handler = async (event) => {
   try {
     const published = publishedInsights(await exports.loadInsights());
     if (route.kind === "json") {
-      const body = { insights: published.map((row) => toPublicInsight(row)) };
+      const pagesForJson = loadPages();
+      const body = {
+        insights: published.map((row) =>
+          typeof pagesForJson.publicInsightPayload === "function"
+            ? pagesForJson.publicInsightPayload(row)
+            : toPublicInsight(row, { includeBody: true })
+        ),
+      };
       if (method === "HEAD") return jsonResponse(200, "", JSON_TTL);
       return jsonResponse(200, body, JSON_TTL);
     }

@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "1";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "15";
 }
 
 function formatDate(iso, lang) {
@@ -45,6 +45,10 @@ function langBlock(lang, hidden) {
 function fallbackHint(lang) {
   if (lang === "en") return `<p class="fallback-hint">Original</p>`;
   return `<p class="fallback-hint">原文</p>`;
+}
+
+function shareIconSvg() {
+  return `<svg class="insight-share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="2.15"></circle><circle cx="6" cy="12" r="2.15"></circle><circle cx="18" cy="19" r="2.15"></circle><path d="M8.1 11.1 15.9 6.2M8.1 12.9 15.9 17.8"></path></svg>`;
 }
 
 function tagList(tags) {
@@ -82,7 +86,7 @@ function documentHead({ title, description, canonical, jsonLd }) {
     <meta property="og:description" content="${escapeHtml(description)}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/fonts.css?v=3" />
-    <link rel="stylesheet" href="/styles.css?v=11" />
+    <link rel="stylesheet" href="/styles.css?v=13" />
     <link rel="stylesheet" href="/insights.css?v=${escapeHtml(v)}" />
     ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ""}
     <script>
@@ -125,6 +129,7 @@ function chrome(inner, { homeLabel = "huhansen.cn" } = {}) {
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">沪ICP备2026030261号-1</a>
       </p>
     </footer>
+    <script src="/insights-ui.js?v=${escapeHtml(assetVersion())}"></script>
     <script src="/insights.js?v=${escapeHtml(assetVersion())}"></script>
   </body>
 </html>`;
@@ -134,6 +139,18 @@ function localizedTitle(insight, lang) {
   return pickLocalized(insight, lang, "title");
 }
 
+function renderedBody(insight, lang) {
+  const picked = pickLocalized(insight, lang, "body");
+  return `${picked.fallback ? fallbackHint(lang) : ""}${renderInsightMarkdown(picked.value)}`;
+}
+
+function publicInsightPayload(insight) {
+  const item = toPublicInsight(insight, { includeBody: true });
+  item.html_zh = renderedBody(insight, "zh");
+  item.html_en = renderedBody(insight, "en");
+  return item;
+}
+
 function listItemHtml(insight) {
   const href = `/insights/${encodeURIComponent(insight.slug)}/`;
   const zhTitle = localizedTitle(insight, "zh");
@@ -141,14 +158,25 @@ function listItemHtml(insight) {
   const zhExcerpt = excerptFromMarkdown(insight.body_zh) || excerptFromMarkdown(insight.body_en);
   const enExcerpt = excerptFromMarkdown(insight.body_en) || excerptFromMarkdown(insight.body_zh);
   return `<article class="insight-card" data-slug="${escapeHtml(insight.slug)}" data-created="${escapeHtml(insight.created_at)}">
-    <a class="insight-card-link" href="${escapeHtml(href)}">
-      <h2 class="insight-card-title lang-zh"${langBlock("zh", false)}>${escapeHtml(zhTitle.value)}</h2>
-      <h2 class="insight-card-title lang-en"${langBlock("en", true)}>${escapeHtml(enTitle.value)}</h2>
-      <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
-      <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
+    <div class="insight-card-head">
+      <a class="insight-card-heading" href="${escapeHtml(href)}">
+        <h2 class="insight-card-title lang-zh"${langBlock("zh", false)}>${escapeHtml(zhTitle.value)}</h2>
+        <h2 class="insight-card-title lang-en"${langBlock("en", true)}>${escapeHtml(enTitle.value)}</h2>
+      </a>
+      <div class="insight-share-wrap">
+        <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">${shareIconSvg()}</button>
+      </div>
+    </div>
+    <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
+    <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
+    <div class="insight-card-copy">
       <p class="insight-card-excerpt lang-zh">${escapeHtml(zhExcerpt)}</p>
       <p class="insight-card-excerpt lang-en" hidden>${escapeHtml(enExcerpt)}</p>
-    </a>
+    </div>
+    <div class="insight-card-expand">
+      <div class="insight-card-full markdown-body lang-zh">${renderedBody(insight, "zh")}</div>
+      <div class="insight-card-full markdown-body lang-en" hidden>${renderedBody(insight, "en")}</div>
+    </div>
     ${tagList(insight.tags)}
   </article>`;
 }
@@ -156,7 +184,7 @@ function listItemHtml(insight) {
 function renderListPage(insights) {
   const origin = publicOrigin();
   const canonical = `${origin}/insights/`;
-  const payload = insights.map((row) => toPublicInsight(row));
+  const payload = insights.map((row) => publicInsightPayload(row));
   const inner = `
       <header class="insights-hero">
         <p class="kicker lang-zh">// 洞见</p>
@@ -211,10 +239,15 @@ function renderArticlePage(insight) {
         <a href="/insights/" class="lang-zh">← 洞见</a>
         <a href="/insights/" class="lang-en" hidden>← Insights</a>
       </nav>
-      <article class="insight-article">
+      <article class="insight-article" data-slug="${escapeHtml(insight.slug)}">
         <header class="insight-article-header">
-          <h1 class="lang-zh">${escapeHtml(zhTitle.value)}</h1>
-          <h1 class="lang-en" hidden>${escapeHtml(enTitle.value)}</h1>
+          <div class="insight-article-head">
+            <h1 class="lang-zh">${escapeHtml(zhTitle.value)}</h1>
+            <h1 class="lang-en" hidden>${escapeHtml(enTitle.value)}</h1>
+            <div class="insight-share-wrap insight-share-wrap--article">
+              <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">${shareIconSvg()}</button>
+            </div>
+          </div>
           <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
           <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
           ${tagList(insight.tags)}
@@ -297,4 +330,5 @@ module.exports = {
   renderArticlePage,
   renderNotFoundPage,
   renderSitemap,
+  publicInsightPayload,
 };

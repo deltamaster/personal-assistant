@@ -43,6 +43,7 @@
       search.setAttribute("aria-label", search.placeholder);
     }
     renderList();
+    if (window.InsightsUI) window.InsightsUI.refresh(lang);
   }
 
   function setLang(lang) {
@@ -85,6 +86,13 @@
     return item.excerpt_zh || item.excerpt_en || "";
   }
 
+  function htmlFor(item, lang) {
+    const html = lang === "en" ? item.html_en || item.html_zh || "" : item.html_zh || item.html_en || "";
+    if (html) return html;
+    const body = lang === "en" ? item.body_en || item.body_zh || "" : item.body_zh || item.body_en || "";
+    return body ? `<p>${escapeHtml(body)}</p>` : "";
+  }
+
   function formatDate(iso, lang) {
     if (!iso) return "";
     const date = new Date(iso);
@@ -98,6 +106,7 @@
 
   function cardHtml(item, lang) {
     const href = `/insights/${encodeURIComponent(item.slug)}/`;
+    const excerpt = excerptFor(item, lang);
     const tags = (item.tags || [])
       .map(
         (tag) =>
@@ -105,11 +114,19 @@
       )
       .join("");
     return `<article class="insight-card" data-slug="${escapeHtml(item.slug)}">
-      <a class="insight-card-link" href="${href}">
-        <h2 class="insight-card-title">${escapeHtml(titleFor(item, lang))}</h2>
-        <p class="insight-card-date">${escapeHtml(formatDate(item.created_at, lang))}</p>
-        <p class="insight-card-excerpt">${escapeHtml(excerptFor(item, lang))}</p>
-      </a>
+      <div class="insight-card-head">
+        <a class="insight-card-heading" href="${href}">
+          <h2 class="insight-card-title">${escapeHtml(titleFor(item, lang))}</h2>
+        </a>
+        <div class="insight-share-wrap"></div>
+      </div>
+      <p class="insight-card-date">${escapeHtml(formatDate(item.created_at, lang))}</p>
+      <div class="insight-card-copy">
+        <p class="insight-card-excerpt">${escapeHtml(excerpt)}</p>
+      </div>
+      <div class="insight-card-expand">
+        <div class="insight-card-full markdown-body">${htmlFor(item, lang)}</div>
+      </div>
       ${tags ? `<ul class="tag-list">${tags}</ul>` : ""}
     </article>`;
   }
@@ -136,6 +153,7 @@
     status.textContent = "";
     const shown = query.trim() ? rows : rows.slice(0, visibleCount);
     list.innerHTML = shown.map((item) => cardHtml(item, lang)).join("");
+    if (window.InsightsUI) window.InsightsUI.refresh(lang);
     if (end) {
       end.hidden = Boolean(query.trim()) || shown.length >= rows.length;
       end.textContent = lang === "en" ? "End of list" : "已经到底了";
@@ -178,6 +196,11 @@
 
   initList();
   applyLang(getInitialLang());
+  if (window.InsightsUI) {
+    window.InsightsUI.init({
+      getLang: () => (localStorage.getItem("site-lang") === "en" ? "en" : "zh"),
+    });
+  }
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => setLang(btn.dataset.lang));
   });

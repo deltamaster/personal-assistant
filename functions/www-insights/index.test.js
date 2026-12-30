@@ -103,6 +103,12 @@ test("GET article HTML 404s for drafts and unknown slugs", async () => {
     assert.equal(draft.headers["content-disposition"], "inline");
     assert.match(draft.body, /未找到这篇洞见/);
     assert.doesNotMatch(draft.body, /秘密/);
+    const draftJson = await handler({
+      requestContext: { http: { method: "GET", path: "/api/insights" } },
+    });
+    assert.equal(draftJson.statusCode, 200);
+    assert.doesNotMatch(draftJson.body, /秘密/);
+    assert.doesNotMatch(draftJson.body, /only-draft/);
 
     const missing = await handler({
       requestContext: { http: { method: "GET", path: "/insights/no-such-slug/" } },
@@ -141,6 +147,15 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /Published/);
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
+    assert.match(response.body, /insight-share/);
+    assert.match(response.body, /insights-ui\.js\?v=15/);
+    assert.match(response.body, /insights\.css\?v=15/);
+    assert.match(response.body, /styles\.css\?v=13/);
+    assert.match(response.body, /insight-card-date lang-zh/);
+    assert.match(response.body, /insight-card-date lang-en" hidden/);
+    assert.match(response.body, /insight-share-icon/);
+    assert.doesNotMatch(response.body, />分享<\/button>/);
+    assert.match(response.body, /data-slug="live-note"/);
     const json = await handler({
       requestContext: { http: { method: "GET", path: "/api/insights" } },
     });
@@ -148,7 +163,30 @@ test("GET published article returns both languages in one HTML document", async 
     const payload = JSON.parse(json.body);
     assert.equal(payload.insights.length, 1);
     assert.equal(payload.insights[0].slug, "live-note");
-    assert.equal(payload.insights[0].body_zh, undefined);
+    assert.equal(payload.insights[0].body_zh, "中文正文");
+    assert.equal(payload.insights[0].body_en, "English body");
+    assert.match(payload.insights[0].html_zh, /中文正文/);
+    assert.match(payload.insights[0].html_en, /English body/);
+
+    const list = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/" } },
+    });
+    assert.equal(list.statusCode, 200);
+    assert.match(list.body, /insight-card-head/);
+    assert.match(list.body, /insight-card-heading/);
+    assert.match(list.body, /insight-share/);
+    assert.doesNotMatch(list.body, /insight-card-link/);
+    assert.match(list.body, /insights.css\?v=15/);
+    assert.match(list.body, /insight-share-icon/);
+    assert.match(list.body, /insight-card-full/);
+    assert.match(list.body, /中文正文/);
+    assert.doesNotMatch(list.body, /insight-card-copy" href=/);
+    assert.doesNotMatch(list.body, /点击正文展开全文/);
+    assert.doesNotMatch(list.body, /Click the text to read the full note/);
+    assert.match(list.body, /insight-card-date lang-zh/);
+    assert.match(list.body, /insight-card-date lang-en" hidden/);
+    assert.match(list.body, /"html_zh":/);
+    assert.match(list.body, /"body_zh":"中文正文"/);
   } finally {
     index.loadInsights = originalLoad;
   }
