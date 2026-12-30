@@ -102,6 +102,18 @@
     return excerptCore === fullCore;
   }
 
+  function plainNoteVisibleInExcerpt(excerptPlain, fullPlain) {
+    if (!excerptPlain || !fullPlain) return false;
+    if (noteTextsMatch(excerptPlain, fullPlain)) return true;
+    const soften = (s) =>
+      s
+        .toLowerCase()
+        .replace(/[\s\-–—]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    return soften(excerptPlain) === soften(fullPlain);
+  }
+
   function inlineCodeMissingFromExcerpt(excerpt, full) {
     if (!excerpt || !full) return false;
     const excerptText = normalizePlain(excerpt);
@@ -194,16 +206,15 @@
 
     if (inlineCodeMissingFromExcerpt(excerpt, full)) return true;
 
+    if (plainNoteVisibleInExcerpt(excerptPlain, fullPlain)) return false;
+
     if (excerptPlain && fullPlain) {
       const stem = excerptPlain.replace(/…\s*$|\.{3}\s*$/u, "").trim();
-      if (stem) {
-        if (!fullPlain.startsWith(stem)) return true;
-        if (fullPlain.length > stem.length) {
-          const tail = fullPlain.slice(stem.length)
-            .replace(/^[\s.,;:!?'"，。；：、\-–—]+/u, "")
-            .trim();
-          if (tail.length > 0) return true;
-        }
+      if (stem && fullPlain.startsWith(stem) && fullPlain.length > stem.length) {
+        const tail = fullPlain.slice(stem.length)
+          .replace(/^[\s.,;:!?'"，。；：、\-–—]+/u, "")
+          .trim();
+        if (tail.length > 0) return true;
       }
     }
 

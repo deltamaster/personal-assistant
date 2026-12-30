@@ -26,7 +26,7 @@ function publicOrigin() {
   return `https://${fromEnv.replace(/\/$/, "")}`;
 }
 
-const CODE_ASSET_VERSION = "37";
+const CODE_ASSET_VERSION = "38";
 
 function assetVersion() {
   const fromEnv = process.env.INSIGHTS_ASSET_VERSION?.trim() || "";
