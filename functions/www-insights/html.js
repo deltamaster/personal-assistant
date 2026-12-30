@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "16";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "25";
 }
 
 function jsonForScript(value) {
