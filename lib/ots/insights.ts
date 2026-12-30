@@ -65,6 +65,7 @@ async function putInsight(insight: InsightRecord): Promise<void> {
       status: insight.status,
       created_at: insight.created_at,
       modified_at: insight.modified_at,
+      published_at: insight.published_at ?? "",
     }),
   });
 }

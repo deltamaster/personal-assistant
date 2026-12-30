@@ -136,11 +136,12 @@ On Shanghai prod, posters are copied onto the public web bucket at `movies/poste
 
 | Attribute | Type | Notes |
 |---|---|---|
-| `slug` | String | Owner-typed; unique; immutable after create; `[a-z0-9]+(?:-[a-z0-9]+)*`, max 80; reserved `api` rejected; required to publish |
+| `slug` | String | Owner-typed; unique; editable while the note is still a never-published draft; locked after first publish, including after a later unpublish. `[a-z0-9]+(?:-[a-z0-9]+)*`, max 80; reserved `api` rejected; required to publish |
 | `title_zh`, `title_en` | String | Either side may be empty; public pages fall back to the other language |
 | `body_zh`, `body_en` | String | Markdown source. No raw HTML, no images. Public HTML is sanitized with code highlighting |
 | `tags` | String | JSON array; free-form; songs-style normalize (lowercase Latin, hyphenate spaces) |
 | `status` | String | `draft` or `published`. Public reads return published only |
+| `published_at` | String | ISO 8601 of first publish. Empty until the note is published; never cleared on unpublish. Remembers that the slug URL was public so a later draft status does not unlock the slug |
 | `created_at`, `modified_at` | String | ISO 8601. Public lists sort by `created_at` descending |
 
 Public lookup is GetRange + filter (no search index). Pretty URLs `/insights/<slug>/` are rendered by FC `www-insights`. CDN caches article HTML ~1 day and `GET /api/insights` ~5 minutes; dashboard writes attempt a CDN purge.
@@ -215,7 +216,7 @@ GET returns `{ songs }` including hidden/learning rows. Public listing is only o
 | Method | Path | Notes |
 |---|---|---|
 | GET/POST | `/api/insights` | Session required. GET returns `{ insights }` including drafts, sorted by `modified_at` |
-| PUT/DELETE | `/api/insights/[id]` | Slug cannot change after create. Publish/unpublish via `status`. Attempts CDN purge of the article URL, `/insights/`, and `/api/insights` |
+| PUT/DELETE | `/api/insights/[id]` | Slug may change while the note has never been published. After first publish the slug is locked and a change returns 409. Publish/unpublish via `status`. Attempts CDN purge of the article URL, `/insights/`, and `/api/insights` |
 | POST | `/api/insights/preview` | `{ markdown }` → `{ html }` with the same sanitizer as the public renderer |
 
 ### Public songs

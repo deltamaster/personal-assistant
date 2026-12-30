@@ -26,6 +26,7 @@ const dummyInsights: Insight[] = [
     status: "published",
     created_at: "2026-12-20T02:00:00.000Z",
     modified_at: "2026-12-21T08:00:00.000Z",
+    published_at: "2026-12-20T02:00:00.000Z",
   },
   {
     id: "dummy-insight-bilingual",
@@ -38,6 +39,7 @@ const dummyInsights: Insight[] = [
     status: "published",
     created_at: "2026-12-18T02:00:00.000Z",
     modified_at: "2026-12-18T02:00:00.000Z",
+    published_at: "2026-12-18T02:00:00.000Z",
   },
   {
     id: "dummy-insight-draft",
@@ -50,6 +52,7 @@ const dummyInsights: Insight[] = [
     status: "draft",
     created_at: "2026-12-22T02:00:00.000Z",
     modified_at: "2026-12-22T02:00:00.000Z",
+    published_at: "",
   },
 ];
 

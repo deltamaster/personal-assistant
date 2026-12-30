@@ -16,6 +16,7 @@ export type InsightRecord = {
   status: InsightStatus;
   created_at: string;
   modified_at: string;
+  published_at: string;
 };
 
 export type InsightInput = {
@@ -35,6 +36,12 @@ export function validateSlug(value: unknown): string;
 export function normalizeStatus(value: unknown, fallback?: InsightStatus): InsightStatus;
 export function excerptFromMarkdown(source: unknown, max?: number): string;
 export function isPublishedInsight(insight: { status?: string } | null | undefined): boolean;
+export function insightHasBeenPublished(
+  insight: { status?: string; published_at?: string } | null | undefined
+): boolean;
+export function insightSlugLocked(
+  insight: { status?: string; published_at?: string } | null | undefined
+): boolean;
 export function canPublish(insight: Partial<InsightRecord> | null | undefined): boolean;
 export function assertPublishable(insight: Partial<InsightRecord>): void;
 export function pickLocalized(

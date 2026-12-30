@@ -107,6 +107,28 @@ function isPublishedInsight(insight) {
   return insight?.status === "published";
 }
 
+function normalizePublishedAt(value) {
+  if (value == null) return "";
+  return String(value).trim();
+}
+
+function insightHasBeenPublished(insight) {
+  if (!insight) return false;
+  if (normalizePublishedAt(insight.published_at)) return true;
+  return insight.status === "published";
+}
+
+function insightSlugLocked(insight) {
+  return insightHasBeenPublished(insight);
+}
+
+function firstPublishedAt(current, nextStatus, now) {
+  const existing = normalizePublishedAt(current?.published_at);
+  if (existing) return existing;
+  if (current?.status === "published" || nextStatus === "published") return now;
+  return "";
+}
+
 function canPublish(insight) {
   if (!insight) return false;
   try {
@@ -198,6 +220,7 @@ function rowToInsight(raw) {
     status,
     created_at: raw.created_at != null ? String(raw.created_at) : "",
     modified_at: raw.modified_at != null ? String(raw.modified_at) : "",
+    published_at: normalizePublishedAt(raw.published_at),
   };
 }
 
@@ -250,6 +273,7 @@ function createInsightRecord(existing, input, now = new Date().toISOString()) {
     ...normalized,
     created_at: now,
     modified_at: now,
+    published_at: normalized.status === "published" ? now : "",
   };
 }
 
@@ -266,12 +290,16 @@ function applyInsightPatch(current, patch, now = new Date().toISOString()) {
   ) {
     throw new Error("At least one field is required");
   }
+  let slug = current.slug;
   if (has("slug") && normalizeSlug(patch.slug) !== current.slug) {
-    throw new Error("slug cannot be changed");
+    if (insightSlugLocked(current)) {
+      throw new Error("slug cannot be changed");
+    }
+    slug = validateSlug(patch.slug);
   }
   const next = {
     id: current.id,
-    slug: current.slug,
+    slug,
     title_zh: has("title_zh") ? normalizeText(patch.title_zh) : current.title_zh,
     title_en: has("title_en") ? normalizeText(patch.title_en) : current.title_en,
     body_zh: has("body_zh") ? normalizeText(patch.body_zh) : current.body_zh,
@@ -280,7 +308,9 @@ function applyInsightPatch(current, patch, now = new Date().toISOString()) {
     status: has("status") ? normalizeStatus(patch.status, current.status) : current.status,
     created_at: current.created_at,
     modified_at: now,
+    published_at: "",
   };
+  next.published_at = firstPublishedAt(current, next.status, now);
   if (next.status === "published") assertPublishable(next);
   return next;
 }
@@ -288,7 +318,11 @@ function applyInsightPatch(current, patch, now = new Date().toISOString()) {
 function updateInsightRecord(existing, id, patch, now = new Date().toISOString()) {
   const current = existing.find((row) => row.id === id);
   if (!current) return null;
-  return applyInsightPatch(current, patch, now);
+  const next = applyInsightPatch(current, patch, now);
+  if (slugTaken(existing, next.slug, id)) {
+    throw new Error("slug already exists");
+  }
+  return next;
 }
 
 function publishedInsights(rows) {
@@ -312,6 +346,8 @@ module.exports = {
   normalizeStatus,
   excerptFromMarkdown,
   isPublishedInsight,
+  insightHasBeenPublished,
+  insightSlugLocked,
   canPublish,
   assertPublishable,
   pickLocalized,
