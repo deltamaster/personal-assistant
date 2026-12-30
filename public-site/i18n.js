@@ -156,6 +156,7 @@ window.SITE_I18N = {
     },
     insights: {
       more: "全部洞见 →",
+      loading: "正在载入洞见",
     },
     footer: {
       tools: "工具箱",
@@ -322,6 +323,7 @@ window.SITE_I18N = {
     },
     insights: {
       more: "All insights →",
+      loading: "Loading insights",
     },
     footer: {
       tools: "Tools",

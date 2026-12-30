@@ -62,6 +62,7 @@
         </article>`;
       })
       .join("");
+    list.removeAttribute("aria-busy");
   }
 
   let latest = [];
@@ -74,6 +75,9 @@
     .then((body) => {
       const items = Array.isArray(body.insights) ? body.insights : Array.isArray(body) ? body : [];
       if (!items.length) {
+        latest = [];
+        list.innerHTML = "";
+        list.removeAttribute("aria-busy");
         show(false);
         return;
       }
@@ -85,6 +89,7 @@
     .catch(() => {
       latest = [];
       list.innerHTML = "";
+      list.removeAttribute("aria-busy");
       show(false);
     });
 
