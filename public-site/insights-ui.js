@@ -34,6 +34,14 @@
     return COPY[activeLang] || COPY.zh;
   }
 
+  const SHARE_ICON =
+    '<svg class="insight-share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<circle cx="18" cy="5" r="2.15"></circle>' +
+    '<circle cx="6" cy="12" r="2.15"></circle>' +
+    '<circle cx="18" cy="19" r="2.15"></circle>' +
+    '<path d="M8.1 11.1 15.9 6.2M8.1 12.9 15.9 17.8"></path>' +
+    "</svg>";
+
   function insightUrl(slug) {
     return new URL(`/insights/${encodeURIComponent(slug)}/`, window.location.origin).href;
   }
@@ -125,7 +133,7 @@
     button.setAttribute("aria-haspopup", preferNativeShare() ? "false" : "menu");
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-label", L.shareAria);
-    button.textContent = L.share;
+    button.innerHTML = SHARE_ICON;
     const existingMenu = wrap.querySelector(".insight-share-menu");
     if (preferNativeShare()) {
       if (existingMenu) existingMenu.remove();
@@ -147,19 +155,17 @@
   }
 
   function ensureShare(host, slug) {
-    let wrap = host.querySelector(":scope > .insight-share-wrap, .insight-article-header > .insight-share-wrap");
-    if (!wrap) wrap = host.querySelector(".insight-share-wrap");
+    const isArticle = host.classList.contains("insight-article");
+    const head = isArticle
+      ? host.querySelector(".insight-article-head") || host.querySelector(".insight-article-header")
+      : host.querySelector(".insight-card-head");
+    let wrap = host.querySelector(".insight-share-wrap");
     if (!wrap) {
       wrap = document.createElement("div");
-      wrap.className = host.classList.contains("insight-article")
-        ? "insight-share-wrap insight-share-wrap--article"
-        : "insight-share-wrap";
-      if (host.classList.contains("insight-article")) {
-        (host.querySelector(".insight-article-header") || host).appendChild(wrap);
-      } else {
-        host.appendChild(wrap);
-      }
+      wrap.className = isArticle ? "insight-share-wrap insight-share-wrap--article" : "insight-share-wrap";
     }
+    if (head && wrap.parentNode !== head) head.appendChild(wrap);
+    else if (!wrap.parentNode) host.appendChild(wrap);
     fillShareControl(wrap, slug);
   }
 

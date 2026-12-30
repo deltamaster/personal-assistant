@@ -87,11 +87,17 @@
   text-decoration: none;
 }
 
-.insight-card-head {
+.insight-card-head,
+.insight-article-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.55rem 0.85rem;
+  gap: 0.55rem 0.75rem;
+}
+
+.insight-article-head h1 {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .insight-card-heading {
@@ -110,8 +116,9 @@
 .insight-card-date,
 .panel-body p.insight-card-date,
 #insights .panel-body p.insight-card-date {
-  flex: 0 0 auto;
-  margin: 0.18rem 0 0;
+  display: block;
+  width: 100%;
+  margin: 0.22rem 0 0;
   max-width: none;
   font-family: var(--font-ui-mono);
   font-size: var(--text-sm);
@@ -147,25 +154,43 @@
 .insight-share-wrap {
   position: relative;
   display: flex;
-  justify-content: flex-start;
-  margin-top: 0.55rem;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  margin: 0;
 }
 
 .insight-share-wrap--article {
-  margin-top: 0.75rem;
+  margin-top: 0.2rem;
 }
 
 .insight-share {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
   min-height: 2rem;
-  padding: 0.15rem 0.65rem;
+  padding: 0;
   border: 1px solid var(--border);
   background: transparent;
   color: var(--cyan);
-  font-family: var(--font-ui-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
   cursor: pointer;
+}
+
+.insight-share-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.insight-share-icon circle {
+  fill: currentColor;
+  stroke: none;
 }
 
 .insight-share:hover,
@@ -179,7 +204,8 @@
   position: absolute;
   z-index: 8;
   top: calc(100% + 0.3rem);
-  left: 0;
+  right: 0;
+  left: auto;
   min-width: 11.5rem;
   padding: 0.35rem;
   border: 1px solid var(--border);
@@ -264,7 +290,7 @@
 }
 
 .insight-article-header .insight-card-date {
-  margin: 0 0 0.5rem;
+  margin: 0.35rem 0 0.5rem;
   text-align: left;
 }
 
@@ -411,7 +437,7 @@
 }
 
 #insights .insight-share-wrap {
-  margin-top: 0.35rem;
+  margin-top: 0;
 }
 
 #insights .insight-share-hint {

@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "5";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "6";
 }
 
 function formatDate(iso, lang) {
@@ -45,6 +45,10 @@ function langBlock(lang, hidden) {
 function fallbackHint(lang) {
   if (lang === "en") return `<p class="fallback-hint">Original</p>`;
   return `<p class="fallback-hint">原文</p>`;
+}
+
+function shareIconSvg() {
+  return `<svg class="insight-share-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="2.15"></circle><circle cx="6" cy="12" r="2.15"></circle><circle cx="18" cy="19" r="2.15"></circle><path d="M8.1 11.1 15.9 6.2M8.1 12.9 15.9 17.8"></path></svg>`;
 }
 
 function tagList(tags) {
@@ -147,17 +151,17 @@ function listItemHtml(insight) {
         <h2 class="insight-card-title lang-zh"${langBlock("zh", false)}>${escapeHtml(zhTitle.value)}</h2>
         <h2 class="insight-card-title lang-en"${langBlock("en", true)}>${escapeHtml(enTitle.value)}</h2>
       </a>
-      <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
-      <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
+      <div class="insight-share-wrap">
+        <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">${shareIconSvg()}</button>
+      </div>
     </div>
+    <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
+    <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
     <a class="insight-card-copy" href="${escapeHtml(href)}">
       <p class="insight-card-excerpt lang-zh">${escapeHtml(zhExcerpt)}</p>
       <p class="insight-card-excerpt lang-en" hidden>${escapeHtml(enExcerpt)}</p>
     </a>
     ${tagList(insight.tags)}
-    <div class="insight-share-wrap">
-      <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">分享</button>
-    </div>
   </article>`;
 }
 
@@ -221,14 +225,16 @@ function renderArticlePage(insight) {
       </nav>
       <article class="insight-article" data-slug="${escapeHtml(insight.slug)}">
         <header class="insight-article-header">
-          <h1 class="lang-zh">${escapeHtml(zhTitle.value)}</h1>
-          <h1 class="lang-en" hidden>${escapeHtml(enTitle.value)}</h1>
+          <div class="insight-article-head">
+            <h1 class="lang-zh">${escapeHtml(zhTitle.value)}</h1>
+            <h1 class="lang-en" hidden>${escapeHtml(enTitle.value)}</h1>
+            <div class="insight-share-wrap insight-share-wrap--article">
+              <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">${shareIconSvg()}</button>
+            </div>
+          </div>
           <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
           <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
           ${tagList(insight.tags)}
-          <div class="insight-share-wrap insight-share-wrap--article">
-            <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">分享</button>
-          </div>
         </header>
         <div class="insight-body lang-zh markdown-body">
           ${zhBody.fallback ? fallbackHint("zh") : ""}

@@ -57,8 +57,9 @@
             <a class="insight-card-heading" href="${href}">
               <h3 class="insight-card-title">${escapeHtml(titleFor(item))}</h3>
             </a>
-            <p class="insight-card-date">${escapeHtml(formatDate(item.created_at))}</p>
+            <div class="insight-share-wrap"></div>
           </div>
+          <p class="insight-card-date">${escapeHtml(formatDate(item.created_at))}</p>
           <a class="insight-card-copy" href="${href}">
             <p class="insight-card-excerpt">${escapeHtml(excerptFor(item))}</p>
           </a>
