@@ -148,8 +148,11 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
     assert.match(response.body, /insight-share/);
-    assert.match(response.body, /insights-ui\.js\?v=8/);
+    assert.match(response.body, /insights-ui\.js\?v=9/);
+    assert.match(response.body, /insights\.css\?v=9/);
     assert.match(response.body, /styles\.css\?v=13/);
+    assert.match(response.body, /insight-card-date lang-zh/);
+    assert.match(response.body, /insight-card-date lang-en" hidden/);
     assert.match(response.body, /insight-share-icon/);
     assert.doesNotMatch(response.body, />分享<\/button>/);
     assert.match(response.body, /data-slug="live-note"/);
@@ -173,11 +176,15 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /insight-card-heading/);
     assert.match(list.body, /insight-share/);
     assert.doesNotMatch(list.body, /insight-card-link/);
-    assert.match(list.body, /insights.css\?v=8/);
+    assert.match(list.body, /insights.css\?v=9/);
     assert.match(list.body, /insight-share-icon/);
     assert.match(list.body, /insight-card-full/);
     assert.match(list.body, /中文正文/);
     assert.doesNotMatch(list.body, /insight-card-copy" href=/);
+    assert.doesNotMatch(list.body, /点击正文展开全文/);
+    assert.doesNotMatch(list.body, /Click the text to read the full note/);
+    assert.match(list.body, /insight-card-date lang-zh/);
+    assert.match(list.body, /insight-card-date lang-en" hidden/);
     assert.match(list.body, /"html_zh":/);
     assert.match(list.body, /"body_zh":"中文正文"/);
   } finally {

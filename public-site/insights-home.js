@@ -34,13 +34,6 @@
     return body ? `<p>${escapeHtml(body)}</p>` : "";
   }
 
-  function hintHtml(excerpt) {
-    if (!/…\s*$/.test(String(excerpt || "").trim())) return "";
-    return lang() === "en"
-      ? `<p class="insight-expand-hint">Click the text to read the full note</p>`
-      : `<p class="insight-expand-hint">点击正文展开全文</p>`;
-  }
-
   function formatDate(iso) {
     if (!iso) return "";
     const date = new Date(iso);
@@ -77,7 +70,6 @@
           <p class="insight-card-date">${escapeHtml(formatDate(item.created_at))}</p>
           <div class="insight-card-copy">
             <p class="insight-card-excerpt">${escapeHtml(excerpt)}</p>
-            ${hintHtml(excerpt)}
           </div>
           <div class="insight-card-expand">
             <div class="insight-card-full markdown-body">${htmlFor(item)}</div>

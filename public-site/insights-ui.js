@@ -10,8 +10,6 @@
       wechatHint: "链接已复制，可粘贴到微信或朋友圈",
       expand: "展开全文",
       collapse: "收起全文",
-      hint: "点击正文展开全文",
-      collapseHint: "点击正文收起",
     },
     en: {
       share: "Share",
@@ -23,8 +21,6 @@
       wechatHint: "Link copied. Paste it into WeChat or Moments.",
       expand: "Show full note",
       collapse: "Show less",
-      hint: "Click the text to read the full note",
-      collapseHint: "Click the text to collapse",
     },
   };
 
@@ -43,6 +39,12 @@
     '<circle cx="6" cy="12" r="2.15"></circle>' +
     '<circle cx="18" cy="19" r="2.15"></circle>' +
     '<path d="M8.1 11.1 15.9 6.2M8.1 12.9 15.9 17.8"></path>' +
+    "</svg>";
+
+  const CUE_HTML =
+    '<span class="insight-expand-cue-bar" aria-hidden="true"></span>' +
+    '<svg class="insight-expand-cue-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' +
+    '<path d="M3.2 5.6 8 10.4l4.8-4.8"></path>' +
     "</svg>";
 
   function insightUrl(slug) {
@@ -190,85 +192,117 @@
     }
   }
 
-  function setRegionMotion(region, open, animate) {
-    if (!region) return;
-    const reduce = !animate || prefersReducedMotion();
-    region.style.transition = reduce ? "none" : "";
-    if (open) {
-      region.style.maxHeight = `${Math.max(region.scrollHeight, 0)}px`;
-      region.style.opacity = "1";
-      if (reduce) {
-        region.style.maxHeight = "none";
-      } else {
-        const done = (event) => {
-          if (event && event.target !== region) return;
-          if (region.style.maxHeight !== "0px") region.style.maxHeight = "none";
-          region.removeEventListener("transitionend", done);
-        };
-        region.addEventListener("transitionend", done);
-      }
-      return;
-    }
-    const current = region.style.maxHeight;
-    if (!current || current === "none") {
-      region.style.maxHeight = `${Math.max(region.scrollHeight, region.offsetHeight, 0)}px`;
-      void region.offsetHeight;
-    }
-    region.style.maxHeight = "0px";
-    region.style.opacity = "0";
+  function visibleExcerpt(card) {
+    const excerpts = [...card.querySelectorAll(".insight-card-excerpt")];
+    return excerpts.find((node) => !node.hidden) || excerpts[0] || null;
   }
 
-  function ensureHint(card) {
+  function measureCollapsedClip(card) {
     const copy = card.querySelector(".insight-card-copy");
+    const excerpt = visibleExcerpt(card);
+    if (copy && !copy.hidden) {
+      const source = excerpt || copy;
+      const height = Math.ceil(source.getBoundingClientRect().height);
+      if (height > 0) return height;
+    }
+    const full = visibleFull(card);
+    if (!full) return 48;
+    const line = Number.parseFloat(window.getComputedStyle(full).lineHeight) || 22;
+    return Math.ceil(line * 3);
+  }
+
+  function collapsedClip(card) {
+    const stored = Number(card.dataset.insightClip || 0);
+    if (stored > 0 && card.dataset.insightClipWidth === String(card.clientWidth)) return stored;
+    const clip = measureCollapsedClip(card);
+    card.dataset.insightClip = String(clip);
+    card.dataset.insightClipWidth = String(card.clientWidth);
+    return clip;
+  }
+
+  function setExpandClip(card, expanded, animate) {
     const expand = card.querySelector(".insight-card-expand");
-    if (!copy) return;
-    const truncated = cardIsTruncated(card) && cardHasFullText(card);
-    const expanded = card.classList.contains("is-expanded");
-    copy.querySelectorAll(".insight-expand-hint").forEach((el) => {
-      el.hidden = !truncated || expanded;
-    });
-    if (!truncated) {
-      if (expand) {
-        expand.querySelectorAll(".insight-collapse-hint").forEach((el) => {
-          el.hidden = true;
-        });
+    if (!expand) return;
+    const reduce = !animate || prefersReducedMotion();
+    const clip = collapsedClip(card);
+    const full = Math.ceil(expand.scrollHeight);
+    expand.style.transition = reduce ? "none" : "";
+    expand.style.opacity = "1";
+    if (expanded) {
+      if (reduce) {
+        expand.style.maxHeight = "none";
+        return;
       }
+      expand.style.maxHeight = `${Math.max(clip, 1)}px`;
+      void expand.offsetHeight;
+      expand.style.maxHeight = `${Math.max(full, clip)}px`;
+      const done = (event) => {
+        if (event && event.target !== expand) return;
+        if (card.classList.contains("is-expanded")) expand.style.maxHeight = "none";
+        expand.removeEventListener("transitionend", done);
+      };
+      expand.addEventListener("transitionend", done);
       return;
     }
-    let hint =
-      copy.querySelector(".insight-expand-hint:not(.lang-zh):not(.lang-en)") ||
-      copy.querySelector(".insight-expand-hint:not([hidden])") ||
-      copy.querySelector(".insight-expand-hint");
-    if (!hint) {
-      hint = document.createElement("p");
-      hint.className = "insight-expand-hint";
-      copy.appendChild(hint);
+    if (expand.style.maxHeight === "none" || !expand.style.maxHeight) {
+      expand.style.maxHeight = `${Math.max(full, clip)}px`;
+      void expand.offsetHeight;
     }
-    hint.hidden = expanded;
-    hint.textContent = labels().hint;
-    if (!expand) return;
-    let collapseHint = expand.querySelector(".insight-collapse-hint");
-    if (!collapseHint) {
-      collapseHint = document.createElement("p");
-      collapseHint.className = "insight-collapse-hint";
-      expand.appendChild(collapseHint);
+    expand.style.maxHeight = `${Math.max(clip, 1)}px`;
+  }
+
+  function ensureCue(card) {
+    const truncated = cardIsTruncated(card) && cardHasFullText(card);
+    let cue = card.querySelector(".insight-expand-cue");
+    card.querySelectorAll(".insight-expand-hint, .insight-collapse-hint").forEach((el) => el.remove());
+    if (!truncated) {
+      if (cue) cue.remove();
+      return;
     }
-    collapseHint.hidden = !expanded;
-    collapseHint.textContent = labels().collapseHint;
+    if (!cue) {
+      cue = document.createElement("div");
+      cue.className = "insight-expand-cue";
+      cue.setAttribute("aria-hidden", "true");
+      cue.innerHTML = CUE_HTML;
+      const expand = card.querySelector(".insight-card-expand");
+      if (expand && expand.parentNode) expand.parentNode.insertBefore(cue, expand.nextSibling);
+      else card.appendChild(cue);
+    }
+    cue.classList.toggle("is-open", card.classList.contains("is-expanded"));
   }
 
   function setExpandedFlag(card, on, animate) {
-    card.classList.toggle("is-expanded", on);
-    card.querySelectorAll("[data-insight-expand]").forEach((el) => {
-      el.setAttribute("aria-expanded", String(on));
-      el.setAttribute("aria-label", on ? labels().collapse : labels().expand);
-    });
     const expand = card.querySelector(".insight-card-expand");
     const copy = card.querySelector(".insight-card-copy");
-    if (expand) expand.setAttribute("aria-hidden", on ? "false" : "true");
-    ensureHint(card);
-    setRegionMotion(copy, !on, animate);
-    setRegionMotion(expand, on, animate);
+    const truncated = cardIsTruncated(card) && cardHasFullText(card);
+    card.classList.toggle("is-truncated", truncated);
+    card.classList.toggle("is-expanded", Boolean(truncated && on));
+    card.querySelectorAll("[data-insight-expand]").forEach((el) => {
+      el.setAttribute("aria-expanded", String(Boolean(truncated && on)));
+      el.setAttribute("aria-label", truncated && on ? labels().collapse : labels().expand);
+    });
+    if (truncated) {
+      if (copy) copy.hidden = false;
+      if (!on || !card.dataset.insightClip) {
+        card.dataset.insightClip = "";
+        collapsedClip(card);
+      }
+      if (copy) copy.hidden = true;
+      if (expand) {
+        expand.hidden = false;
+        expand.setAttribute("aria-hidden", "false");
+      }
+      setExpandClip(card, Boolean(on), animate);
+    } else {
+      if (copy) copy.hidden = false;
+      if (expand) {
+        expand.hidden = true;
+        expand.setAttribute("aria-hidden", "true");
+        expand.style.maxHeight = "0px";
+        expand.style.opacity = "1";
+      }
+    }
+    ensureCue(card);
   }
 
   function expandCard(card, animate) {
@@ -305,7 +339,7 @@
         el.removeAttribute("role");
       }
     });
-    ensureHint(card);
+    ensureCue(card);
   }
 
   function toggleCard(card) {
@@ -414,7 +448,7 @@
     if (openMenu && !event.target.closest(".insight-share-wrap")) closeMenu();
 
     const bodyTarget = event.target.closest(
-      ".insight-card-copy, .insight-card-expand, .insight-card-full, .insight-expand-hint, .insight-collapse-hint"
+      ".insight-card-copy, .insight-card-expand, .insight-card-full, .insight-expand-cue"
     );
     if (!bodyTarget) return;
     const card = bodyTarget.closest(".insight-card");
@@ -443,11 +477,23 @@
     toggleCard(card);
   }
 
+  function reclipCollapsedCards() {
+    document.querySelectorAll(".insight-card.is-truncated:not(.is-expanded)").forEach((card) => {
+      card.dataset.insightClip = "";
+      const copy = card.querySelector(".insight-card-copy");
+      if (copy) copy.hidden = false;
+      collapsedClip(card);
+      if (copy) copy.hidden = true;
+      setExpandClip(card, false, false);
+    });
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
     document.addEventListener("click", onDocumentClick);
     document.addEventListener("keydown", onDocumentKey);
+    window.addEventListener("resize", reclipCollapsedCards);
   }
 
   function init(options) {
