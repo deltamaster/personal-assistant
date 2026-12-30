@@ -105,7 +105,7 @@ test("GET article HTML 404s for drafts and unknown slugs", async () => {
     assert.match(draft.body, /<title>Insights \| 洞见 · Not found \| 未找到 · Hansen Hu<\/title>/);
     assert.match(draft.body, /property="og:title" content="Insights \| 洞见 · Not found \| 未找到 · Hansen Hu"/);
     assert.match(draft.body, /"title":"Not found · Insights"/);
-    assert.match(draft.body, /insights\.js\?v=32/);
+    assert.match(draft.body, /insights\.js\?v=36/);
     assert.doesNotMatch(draft.body, /秘密/);
     const draftJson = await handler({
       requestContext: { http: { method: "GET", path: "/api/insights" } },
@@ -152,8 +152,8 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
     assert.match(response.body, /insight-share/);
-    assert.match(response.body, /insights-ui\.js\?v=32/);
-    assert.match(response.body, /insights\.css\?v=32/);
+    assert.match(response.body, /insights-ui\.js\?v=36/);
+    assert.match(response.body, /insights\.css\?v=36/);
     assert.match(response.body, /<title>Insights \| 洞见 · Published \| 已发布 · Hansen Hu<\/title>/);
     assert.match(response.body, /property="og:title" content="Insights \| 洞见 · Published \| 已发布 · Hansen Hu"/);
     assert.match(response.body, /"title":"Published · Insights"/);
@@ -184,7 +184,7 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /insight-card-heading/);
     assert.match(list.body, /insight-share/);
     assert.doesNotMatch(list.body, /insight-card-link/);
-    assert.match(list.body, /insights.css\?v=32/);
+    assert.match(list.body, /insights.css\?v=36/);
     assert.match(list.body, /<title>Insights \| 洞见 · Hansen Hu<\/title>/);
     assert.match(list.body, /property="og:title" content="Insights \| 洞见 · Hansen Hu"/);
     assert.match(list.body, /"title":"Insights · Hansen Hu"/);
@@ -241,7 +241,7 @@ test("article server title repeats the available title when one language is miss
     assert.equal(zhOnly.statusCode, 200);
     assert.match(zhOnly.body, /<title>Insights \| 洞见 · 只有中文 \| 只有中文 · Hansen Hu<\/title>/);
     assert.match(zhOnly.body, /property="og:title" content="Insights \| 洞见 · 只有中文 \| 只有中文 · Hansen Hu"/);
-    assert.match(zhOnly.body, /insights\.js\?v=32/);
+    assert.match(zhOnly.body, /insights\.js\?v=36/);
 
     const enOnly = await handler({
       requestContext: { http: { method: "GET", path: "/insights/en-only/" } },
