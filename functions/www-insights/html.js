@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "7";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "8";
 }
 
 function formatDate(iso, lang) {
@@ -86,7 +86,7 @@ function documentHead({ title, description, canonical, jsonLd }) {
     <meta property="og:description" content="${escapeHtml(description)}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/fonts.css?v=3" />
-    <link rel="stylesheet" href="/styles.css?v=11" />
+    <link rel="stylesheet" href="/styles.css?v=13" />
     <link rel="stylesheet" href="/insights.css?v=${escapeHtml(v)}" />
     ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ""}
     <script>

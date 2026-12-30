@@ -148,7 +148,8 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
     assert.match(response.body, /insight-share/);
-    assert.match(response.body, /insights-ui\.js\?v=7/);
+    assert.match(response.body, /insights-ui\.js\?v=8/);
+    assert.match(response.body, /styles\.css\?v=13/);
     assert.match(response.body, /insight-share-icon/);
     assert.doesNotMatch(response.body, />分享<\/button>/);
     assert.match(response.body, /data-slug="live-note"/);
@@ -172,7 +173,7 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /insight-card-heading/);
     assert.match(list.body, /insight-share/);
     assert.doesNotMatch(list.body, /insight-card-link/);
-    assert.match(list.body, /insights.css\?v=7/);
+    assert.match(list.body, /insights.css\?v=8/);
     assert.match(list.body, /insight-share-icon/);
     assert.match(list.body, /insight-card-full/);
     assert.match(list.body, /中文正文/);

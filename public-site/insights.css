@@ -127,6 +127,14 @@
   white-space: nowrap;
 }
 
+.insight-card-date[hidden],
+.insight-card-title[hidden],
+.insight-card-excerpt[hidden],
+.insight-expand-hint[hidden],
+.insight-card-full[hidden] {
+  display: none !important;
+}
+
 .insight-card-copy {
   margin-top: 0.45rem;
 }
