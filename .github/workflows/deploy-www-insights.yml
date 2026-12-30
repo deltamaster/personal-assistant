@@ -203,16 +203,10 @@ jobs:
             const fs = require('fs');
             const src = fs.readFileSync('functions/www-insights/html.js', 'utf8');
             const code = src.match(/const CODE_ASSET_VERSION = \"(\\d+)\"/);
-            if (code) {
-              process.stdout.write(code[1]);
-              return;
-            }
             const legacy = src.match(/INSIGHTS_ASSET_VERSION\\?\\.trim\\(\\)\\s*\\|\\|\\s*\"(\\d+)\"/);
-            if (legacy) {
-              process.stdout.write(legacy[1]);
-              return;
-            }
-            throw new Error('Could not read CODE_ASSET_VERSION from html.js');
+            const version = code ? code[1] : legacy ? legacy[1] : null;
+            if (!version) throw new Error('Could not read CODE_ASSET_VERSION from html.js');
+            process.stdout.write(version);
           ")
           echo "INSIGHTS_ASSET_VERSION=${INSIGHTS_ASSET_VERSION}"
 
