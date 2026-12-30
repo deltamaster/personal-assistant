@@ -189,7 +189,7 @@
 
 .insight-card.is-expanded .insight-card-expand,
 .insight-card.is-expanded .insight-card-full {
-  overflow: visible;
+  overflow: hidden;
 }
 
 .insight-expand-cue {
@@ -503,9 +503,12 @@
 }
 
 #insights .insight-card-copy,
-#insights .insight-card-expand,
-#insights .insight-card-full {
+#insights .insight-card-expand {
   margin-top: 0.18rem;
+}
+
+#insights .insight-card-full {
+  margin-top: 0;
 }
 
 #insights .insight-expand-cue {
