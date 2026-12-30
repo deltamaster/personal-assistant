@@ -333,6 +333,38 @@ jobs:
           fi
           terraform apply "${EXTRA[@]}" -input=false -auto-approve
 
+      - name: Purge QA www Insights CDN cache
+        if: needs.resolve-stacks.outputs.should_apply == 'true'
+        continue-on-error: true
+        env:
+          ALICLOUD_REGION: ap-southeast-1
+        run: |
+          aliyun configure set \
+            --profile default \
+            --mode AK \
+            --access-key-id "$ALICLOUD_ACCESS_KEY" \
+            --access-key-secret "$ALICLOUD_SECRET_KEY" \
+            --region "$ALICLOUD_REGION"
+          if [ -n "${ALICLOUD_ROLE_ARN:-}" ]; then
+            CREDS=$(aliyun sts AssumeRole \
+              --RoleArn "$ALICLOUD_ROLE_ARN" \
+              --RoleSessionName "terraform-cdn-purge" \
+              --DurationSeconds 3600)
+            aliyun configure set \
+              --profile default \
+              --mode StsToken \
+              --access-key-id "$(echo "$CREDS" | jq -r '.Credentials.AccessKeyId')" \
+              --access-key-secret "$(echo "$CREDS" | jq -r '.Credentials.AccessKeySecret')" \
+              --sts-token "$(echo "$CREDS" | jq -r '.Credentials.SecurityToken')" \
+              --region "$ALICLOUD_REGION"
+          fi
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${WWW_CDN_DOMAIN}/insights/" \
+            --ObjectType Directory
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${WWW_CDN_DOMAIN}/insights"$'\n'"https://${WWW_CDN_DOMAIN}/api/insights" \
+            --ObjectType File
+
       - name: Save Terraform state cache
         if: always() && needs.resolve-stacks.outputs.should_apply == 'true' && hashFiles('terraform/terraform.tfstate') != ''
         uses: actions/cache/save@v4

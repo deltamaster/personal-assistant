@@ -33,8 +33,9 @@ resource "alicloud_fcv3_function" "www_insights" {
   description          = "Public Insights HTML/JSON for ${var.www_domain}/insights"
   runtime              = "nodejs20"
   handler              = "index.handler"
-  memory_size          = 256
-  cpu                  = 0.15
+  # Markdown + highlight.js need more than the songs JSON function (256 MB).
+  memory_size          = 512
+  cpu                  = 0.3
   disk_size            = 512
   timeout              = 30
   instance_concurrency = 10
@@ -94,7 +95,23 @@ locals {
 
 # Route /insights HTML and GET /api/insights to the Insights function.
 # Aliyun URI conditions only accept matchOperator "contains" (same as www-songs).
-# Trailing-slash and /* values keep /insights.css and /insights.js on OSS.
+# Non-wildcard contains is exact (`/insights` ≠ `/insights.css`); `/insights/*`
+# covers article paths. Each condition may have only one child config.
+locals {
+  www_insights_cdn_match = {
+    match = {
+      logic = "and"
+      criteria = [{
+        matchType     = "uri"
+        matchOperator = "contains"
+        matchValue    = ["/insights", "/insights/", "/insights/*", "/api/insights"]
+        negate        = false
+      }]
+    }
+    status = "enable"
+  }
+}
+
 resource "alicloud_cdn_domain_config" "www_insights_path_rule" {
   count = var.create_www_site && var.create_cdn_domain ? 1 : 0
 
@@ -103,19 +120,9 @@ resource "alicloud_cdn_domain_config" "www_insights_path_rule" {
 
   function_args {
     arg_name = "rule"
-    arg_value = jsonencode({
-      match = {
-        logic = "and"
-        criteria = [{
-          matchType     = "uri"
-          matchOperator = "contains"
-          matchValue    = ["/insights", "/insights/", "/insights/*", "/api/insights"]
-          negate        = false
-        }]
-      }
-      name   = "www-insights"
-      status = "enable"
-    })
+    arg_value = jsonencode(merge(local.www_insights_cdn_match, {
+      name = "www-insights"
+    }))
   }
 }
 
@@ -134,18 +141,32 @@ resource "alicloud_cdn_domain_config" "www_insights_origin" {
   depends_on = [alicloud_fcv3_trigger.www_insights]
 }
 
-resource "alicloud_cdn_domain_config" "www_insights_origin_host" {
+# Do not add a second domain-level origin_host — songs already has one, and two
+# unparented Host overrides fight. Each condition allows one child, so a second
+# rule sets the Insights Host header only on matching URIs.
+resource "alicloud_cdn_domain_config" "www_insights_host_rule" {
   count = var.create_www_site && var.create_cdn_domain ? 1 : 0
 
   domain_name   = alicloud_cdn_domain_new.www[0].domain_name
-  function_name = "origin_host"
+  function_name = "condition"
 
   function_args {
-    arg_name  = "origin"
-    arg_value = local.www_insights_origin_host
+    arg_name = "rule"
+    arg_value = jsonencode(merge(local.www_insights_cdn_match, {
+      name = "www-insights-host"
+    }))
   }
+}
+
+resource "alicloud_cdn_domain_config" "www_insights_req_host" {
+  count = var.create_www_site && var.create_cdn_domain ? 1 : 0
+
+  domain_name   = alicloud_cdn_domain_new.www[0].domain_name
+  function_name = "set_req_host_header"
+  parent_id     = alicloud_cdn_domain_config.www_insights_host_rule[0].config_id
+
   function_args {
-    arg_name  = "host"
+    arg_name  = "domain_name"
     arg_value = local.www_insights_origin_host
   }
 

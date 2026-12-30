@@ -59,6 +59,8 @@ jobs:
               echo "FC_CODE_KEY=fc/www-insights.zip" >> "$GITHUB_ENV"
               echo "OSS_ENDPOINT=oss-cn-shanghai.aliyuncs.com" >> "$GITHUB_ENV"
               echo "OSS_VAULT_BUCKET=personal-dashboard-vault" >> "$GITHUB_ENV"
+              echo "CDN_DOMAIN=www.huhansen.cn" >> "$GITHUB_ENV"
+              echo "ALICLOUD_REGION=cn-shanghai" >> "$GITHUB_ENV"
               ;;
             qa)
               echo "FC_REGION=ap-southeast-1" >> "$GITHUB_ENV"
@@ -66,6 +68,8 @@ jobs:
               echo "FC_CODE_KEY=fc/www-insights-qa.zip" >> "$GITHUB_ENV"
               echo "OSS_ENDPOINT=oss-ap-southeast-1.aliyuncs.com" >> "$GITHUB_ENV"
               echo "OSS_VAULT_BUCKET=pd-vault-qa" >> "$GITHUB_ENV"
+              echo "CDN_DOMAIN=www-qa.huhansen.com" >> "$GITHUB_ENV"
+              echo "ALICLOUD_REGION=ap-southeast-1" >> "$GITHUB_ENV"
               ;;
             *)
               echo "::error::Unknown stack: $STACK"
@@ -174,3 +178,24 @@ jobs:
           done
           echo "::error::${FC_FUNCTION} was not updated. Apply the ${STACK} Terraform stack, then re-run this workflow."
           exit 1
+
+      - name: Purge Insights CDN cache
+        continue-on-error: true
+        env:
+          ALIBABA_CLOUD_ACCESS_KEY_ID: ${{ steps.sts.outputs.access_key_id }}
+          ALIBABA_CLOUD_ACCESS_KEY_SECRET: ${{ steps.sts.outputs.access_key_secret }}
+          ALIBABA_CLOUD_SECURITY_TOKEN: ${{ steps.sts.outputs.security_token }}
+        run: |
+          aliyun configure set \
+            --profile default \
+            --mode StsToken \
+            --access-key-id "$ALIBABA_CLOUD_ACCESS_KEY_ID" \
+            --access-key-secret "$ALIBABA_CLOUD_ACCESS_KEY_SECRET" \
+            --sts-token "$ALIBABA_CLOUD_SECURITY_TOKEN" \
+            --region "$ALICLOUD_REGION"
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${CDN_DOMAIN}/insights/" \
+            --ObjectType Directory
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${CDN_DOMAIN}/insights"$'\n'"https://${CDN_DOMAIN}/api/insights" \
+            --ObjectType File

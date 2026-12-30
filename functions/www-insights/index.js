@@ -9,7 +9,6 @@ const {
   publishedInsights,
   findPublishedBySlug,
 } = require("./insight-record");
-const { renderListPage, renderArticlePage, renderNotFoundPage, renderSitemap } = require("./html");
 
 const HTML_TTL = "public, max-age=86400";
 const JSON_TTL = "public, max-age=300";
@@ -123,8 +122,25 @@ function routeInsightsPath(path) {
   return { kind: "unknown" };
 }
 
+function loadPages() {
+  return require("./html");
+}
+
+function fallbackHtml(statusCode, cacheControl) {
+  return htmlResponse(
+    statusCode,
+    "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>Insights</title></head><body><p>Insights unavailable</p></body></html>",
+    cacheControl
+  );
+}
+
 function notFoundHtml() {
-  return htmlResponse(404, renderNotFoundPage(), NOT_FOUND_TTL);
+  try {
+    return htmlResponse(404, loadPages().renderNotFoundPage(), NOT_FOUND_TTL);
+  } catch (err) {
+    console.error("insights html unavailable", err && err.message ? err.message : err);
+    return fallbackHtml(404, NOT_FOUND_TTL);
+  }
 }
 
 exports.handler = async (event) => {
@@ -146,25 +162,30 @@ exports.handler = async (event) => {
       if (method === "HEAD") return jsonResponse(200, "", JSON_TTL);
       return jsonResponse(200, body, JSON_TTL);
     }
+    const pages = loadPages();
     if (route.kind === "sitemap") {
-      const xml = renderSitemap(published);
+      const xml = pages.renderSitemap(published);
       if (method === "HEAD") return xmlResponse(200, "", JSON_TTL);
       return xmlResponse(200, xml, JSON_TTL);
     }
     if (route.kind === "list") {
       if (method === "HEAD") return htmlResponse(200, "", HTML_TTL);
-      return htmlResponse(200, renderListPage(published), HTML_TTL);
+      return htmlResponse(200, pages.renderListPage(published), HTML_TTL);
     }
     const insight = findPublishedBySlug(published, route.slug);
     if (!insight) return notFoundHtml();
     if (method === "HEAD") return htmlResponse(200, "", HTML_TTL);
-    return htmlResponse(200, renderArticlePage(insight), HTML_TTL);
+    return htmlResponse(200, pages.renderArticlePage(insight), HTML_TTL);
   } catch (err) {
     console.error("insights failed", err && err.message ? err.message : err);
     if (route.kind === "json") {
       return jsonResponse(500, { error: "insights unavailable" }, "no-store");
     }
-    return htmlResponse(500, renderNotFoundPage(), "no-store");
+    try {
+      return htmlResponse(500, loadPages().renderNotFoundPage(), "no-store");
+    } catch {
+      return fallbackHtml(500, "no-store");
+    }
   }
 };
 
