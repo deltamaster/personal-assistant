@@ -390,6 +390,11 @@
   color: var(--text-soft);
 }
 
+.insight-card .insight-card-full.markdown-body,
+.insight-card .markdown-body {
+  max-width: none;
+}
+
 .markdown-body > *:first-child {
   margin-top: 0;
 }
