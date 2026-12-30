@@ -1,4 +1,5 @@
-const { Marked } = require("marked");
+const markedModule = require("marked");
+const Marked = markedModule.Marked;
 const sanitizeHtml = require("sanitize-html");
 const hljs = require("highlight.js/lib/core");
 const javascript = require("highlight.js/lib/languages/javascript");
@@ -113,16 +114,23 @@ function createRenderer() {
   return renderer;
 }
 
-const marked = new Marked({
-  gfm: true,
-  breaks: true,
-  renderer: createRenderer(),
-});
+function parseMarkdown(raw) {
+  if (typeof Marked === "function") {
+    const marked = new Marked({
+      gfm: true,
+      breaks: true,
+      renderer: createRenderer(),
+    });
+    return marked.parse(raw, { async: false });
+  }
+  const parse = markedModule.parse || markedModule;
+  return parse(raw, { gfm: true, breaks: true, async: false });
+}
 
 function renderInsightMarkdown(source) {
   const raw = String(source ?? "");
   if (!raw.trim()) return "";
-  const parsed = marked.parse(raw, { async: false });
+  const parsed = parseMarkdown(raw);
   const html = typeof parsed === "string" ? parsed : "";
   return sanitizeHtml(html, SANITIZE);
 }

@@ -359,7 +359,7 @@ jobs:
               --region "$ALICLOUD_REGION"
           fi
           aliyun cdn RefreshObjectCaches \
-            --ObjectPath "https://${WWW_CDN_DOMAIN}/insights/" \
+            --ObjectPath "https://${WWW_CDN_DOMAIN}/"$'\n'"https://${WWW_CDN_DOMAIN}/songs/"$'\n'"https://${WWW_CDN_DOMAIN}/insights/" \
             --ObjectType Directory
           aliyun cdn RefreshObjectCaches \
             --ObjectPath "https://${WWW_CDN_DOMAIN}/insights"$'\n'"https://${WWW_CDN_DOMAIN}/api/insights" \

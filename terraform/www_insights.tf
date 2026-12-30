@@ -141,32 +141,22 @@ resource "alicloud_cdn_domain_config" "www_insights_origin" {
   depends_on = [alicloud_fcv3_trigger.www_insights]
 }
 
-# Do not add a second domain-level origin_host — songs already has one, and two
-# unparented Host overrides fight. Each condition allows one child, so a second
-# rule sets the Insights Host header only on matching URIs.
-resource "alicloud_cdn_domain_config" "www_insights_host_rule" {
+# Per-origin Host header (same shape as www_songs_origin_host). origin_host
+# matches a specific origin address — it is not a default Host for OSS.
+# Do not use set_req_host_header here: that function is a domain default and
+# made www-qa OSS fetches use a Host OSS rejects (homepage 400, /songs/ 403).
+resource "alicloud_cdn_domain_config" "www_insights_origin_host" {
   count = var.create_www_site && var.create_cdn_domain ? 1 : 0
 
   domain_name   = alicloud_cdn_domain_new.www[0].domain_name
-  function_name = "condition"
+  function_name = "origin_host"
 
   function_args {
-    arg_name = "rule"
-    arg_value = jsonencode(merge(local.www_insights_cdn_match, {
-      name = "www-insights-host"
-    }))
+    arg_name  = "origin"
+    arg_value = local.www_insights_origin_host
   }
-}
-
-resource "alicloud_cdn_domain_config" "www_insights_req_host" {
-  count = var.create_www_site && var.create_cdn_domain ? 1 : 0
-
-  domain_name   = alicloud_cdn_domain_new.www[0].domain_name
-  function_name = "set_req_host_header"
-  parent_id     = alicloud_cdn_domain_config.www_insights_host_rule[0].config_id
-
   function_args {
-    arg_name  = "domain_name"
+    arg_name  = "host"
     arg_value = local.www_insights_origin_host
   }
 

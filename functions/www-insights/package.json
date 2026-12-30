@@ -9,7 +9,7 @@
   "dependencies": {
     "highlight.js": "^11.11.1",
     "marked": "^15.0.12",
-    "sanitize-html": "^2.17.0",
+    "sanitize-html": "2.13.1",
     "tablestore": "^5.5.1"
   }
 }

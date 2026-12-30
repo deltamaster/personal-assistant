@@ -1,5 +1,15 @@
 const { pickLocalized, toPublicInsight, excerptFromMarkdown } = require("./insight-record");
-const { renderInsightMarkdown } = require("./markdown");
+
+function renderInsightMarkdown(source) {
+  try {
+    return require("./markdown").renderInsightMarkdown(source);
+  } catch (err) {
+    console.error("insights markdown unavailable", err && err.message ? err.message : err);
+    const text = String(source ?? "").trim();
+    if (!text) return "";
+    return `<p>${escapeHtml(text)}</p>`;
+  }
+}
 
 function escapeHtml(value) {
   return String(value ?? "")
