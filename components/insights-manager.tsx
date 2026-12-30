@@ -33,6 +33,11 @@ function statusBadge(status: InsightStatus) {
     : "border-[var(--border)] text-[var(--muted)]";
 }
 
+function slugIsLocked(insight: Insight | null): boolean {
+  if (!insight) return false;
+  return Boolean(insight.published_at?.trim()) || insight.status === "published";
+}
+
 function InsightEditor({
   insight,
   onSaved,
@@ -45,6 +50,7 @@ function InsightEditor({
   onCancel: () => void;
 }) {
   const isNew = insight == null;
+  const slugLocked = slugIsLocked(insight);
   const [slug, setSlug] = useState(insight?.slug ?? "");
   const [titleZh, setTitleZh] = useState(insight?.title_zh ?? "");
   const [titleEn, setTitleEn] = useState(insight?.title_en ?? "");
@@ -96,7 +102,7 @@ function InsightEditor({
       tags: parseTagInput(tags),
       status: nextStatus,
     };
-    if (isNew) payload.slug = slug;
+    if (!slugLocked) payload.slug = slug;
     const url = isNew ? "/api/insights/" : `/api/insights/${encodeURIComponent(insight.id)}/`;
     const res = await fetch(url, {
       method: isNew ? "POST" : "PUT",
@@ -148,13 +154,15 @@ function InsightEditor({
         <input
           value={slug}
           onChange={(e) => setSlug(e.target.value)}
-          required={isNew}
-          disabled={!isNew || busy}
+          required={!slugLocked}
+          disabled={slugLocked || busy}
           placeholder="why-pay-per-use"
           className={`${inputClass} font-mono disabled:opacity-70`}
         />
         <span className="mt-1 block text-xs text-[var(--muted)]">
-          Lowercase letters, numbers, hyphens. Required to publish. Cannot be changed after create.
+          {slugLocked
+            ? "Lowercase letters, numbers, hyphens. The slug stays locked after the note has been published."
+            : "Lowercase letters, numbers, hyphens. Required to publish. You can change the slug until this note is first published."}
         </span>
       </label>
       <div className="grid gap-3 lg:grid-cols-2">
@@ -300,7 +308,7 @@ export function InsightsManager() {
             >
               www.huhansen.cn/insights
             </a>
-            . Drafts stay off the public site. Slug is the pretty URL and cannot change after create.
+            . Drafts stay off the public site. The slug is the pretty URL and can change until the note is first published.
           </p>
         </div>
         {editingId == null && (
