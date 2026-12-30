@@ -43,6 +43,7 @@
       search.setAttribute("aria-label", search.placeholder);
     }
     renderList();
+    if (window.InsightsUI) window.InsightsUI.refresh(lang);
   }
 
   function setLang(lang) {
@@ -105,9 +106,13 @@
       )
       .join("");
     return `<article class="insight-card" data-slug="${escapeHtml(item.slug)}">
-      <a class="insight-card-link" href="${href}">
-        <h2 class="insight-card-title">${escapeHtml(titleFor(item, lang))}</h2>
+      <div class="insight-card-head">
+        <a class="insight-card-heading" href="${href}">
+          <h2 class="insight-card-title">${escapeHtml(titleFor(item, lang))}</h2>
+        </a>
         <p class="insight-card-date">${escapeHtml(formatDate(item.created_at, lang))}</p>
+      </div>
+      <a class="insight-card-copy" href="${href}">
         <p class="insight-card-excerpt">${escapeHtml(excerptFor(item, lang))}</p>
       </a>
       ${tags ? `<ul class="tag-list">${tags}</ul>` : ""}
@@ -136,6 +141,7 @@
     status.textContent = "";
     const shown = query.trim() ? rows : rows.slice(0, visibleCount);
     list.innerHTML = shown.map((item) => cardHtml(item, lang)).join("");
+    if (window.InsightsUI) window.InsightsUI.refresh(lang);
     if (end) {
       end.hidden = Boolean(query.trim()) || shown.length >= rows.length;
       end.textContent = lang === "en" ? "End of list" : "已经到底了";
@@ -178,6 +184,11 @@
 
   initList();
   applyLang(getInitialLang());
+  if (window.InsightsUI) {
+    window.InsightsUI.init({
+      getLang: () => (localStorage.getItem("site-lang") === "en" ? "en" : "zh"),
+    });
+  }
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => setLang(btn.dataset.lang));
   });

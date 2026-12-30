@@ -141,6 +141,9 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /Published/);
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
+    assert.match(response.body, /insight-share/);
+    assert.match(response.body, /insights-ui\.js\?v=4/);
+    assert.match(response.body, /data-slug="live-note"/);
     const json = await handler({
       requestContext: { http: { method: "GET", path: "/api/insights" } },
     });
@@ -149,6 +152,16 @@ test("GET published article returns both languages in one HTML document", async 
     assert.equal(payload.insights.length, 1);
     assert.equal(payload.insights[0].slug, "live-note");
     assert.equal(payload.insights[0].body_zh, undefined);
+
+    const list = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/" } },
+    });
+    assert.equal(list.statusCode, 200);
+    assert.match(list.body, /insight-card-head/);
+    assert.match(list.body, /insight-card-heading/);
+    assert.match(list.body, /insight-share/);
+    assert.doesNotMatch(list.body, /insight-card-link/);
+    assert.match(list.body, /insights.css\?v=4/);
   } finally {
     index.loadInsights = originalLoad;
   }

@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "1";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "4";
 }
 
 function formatDate(iso, lang) {
@@ -125,6 +125,7 @@ function chrome(inner, { homeLabel = "huhansen.cn" } = {}) {
         <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">沪ICP备2026030261号-1</a>
       </p>
     </footer>
+    <script src="/insights-ui.js?v=${escapeHtml(assetVersion())}"></script>
     <script src="/insights.js?v=${escapeHtml(assetVersion())}"></script>
   </body>
 </html>`;
@@ -141,15 +142,22 @@ function listItemHtml(insight) {
   const zhExcerpt = excerptFromMarkdown(insight.body_zh) || excerptFromMarkdown(insight.body_en);
   const enExcerpt = excerptFromMarkdown(insight.body_en) || excerptFromMarkdown(insight.body_zh);
   return `<article class="insight-card" data-slug="${escapeHtml(insight.slug)}" data-created="${escapeHtml(insight.created_at)}">
-    <a class="insight-card-link" href="${escapeHtml(href)}">
-      <h2 class="insight-card-title lang-zh"${langBlock("zh", false)}>${escapeHtml(zhTitle.value)}</h2>
-      <h2 class="insight-card-title lang-en"${langBlock("en", true)}>${escapeHtml(enTitle.value)}</h2>
+    <div class="insight-card-head">
+      <a class="insight-card-heading" href="${escapeHtml(href)}">
+        <h2 class="insight-card-title lang-zh"${langBlock("zh", false)}>${escapeHtml(zhTitle.value)}</h2>
+        <h2 class="insight-card-title lang-en"${langBlock("en", true)}>${escapeHtml(enTitle.value)}</h2>
+      </a>
       <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
       <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
+    </div>
+    <a class="insight-card-copy" href="${escapeHtml(href)}">
       <p class="insight-card-excerpt lang-zh">${escapeHtml(zhExcerpt)}</p>
       <p class="insight-card-excerpt lang-en" hidden>${escapeHtml(enExcerpt)}</p>
     </a>
     ${tagList(insight.tags)}
+    <div class="insight-share-wrap">
+      <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">分享</button>
+    </div>
   </article>`;
 }
 
@@ -211,13 +219,16 @@ function renderArticlePage(insight) {
         <a href="/insights/" class="lang-zh">← 洞见</a>
         <a href="/insights/" class="lang-en" hidden>← Insights</a>
       </nav>
-      <article class="insight-article">
+      <article class="insight-article" data-slug="${escapeHtml(insight.slug)}">
         <header class="insight-article-header">
           <h1 class="lang-zh">${escapeHtml(zhTitle.value)}</h1>
           <h1 class="lang-en" hidden>${escapeHtml(enTitle.value)}</h1>
           <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
           <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
           ${tagList(insight.tags)}
+          <div class="insight-share-wrap insight-share-wrap--article">
+            <button type="button" class="insight-share" data-slug="${escapeHtml(insight.slug)}" aria-haspopup="menu" aria-expanded="false" aria-label="分享这篇洞见">分享</button>
+          </div>
         </header>
         <div class="insight-body lang-zh markdown-body">
           ${zhBody.fallback ? fallbackHint("zh") : ""}

@@ -52,10 +52,14 @@
         const tags = (item.tags || [])
           .map((tag) => `<li><span class="tag">${escapeHtml(tag)}</span></li>`)
           .join("");
-        return `<article class="insight-card">
-          <a class="insight-card-link" href="${href}">
-            <h3 class="insight-card-title">${escapeHtml(titleFor(item))}</h3>
+        return `<article class="insight-card" data-slug="${escapeHtml(item.slug)}">
+          <div class="insight-card-head">
+            <a class="insight-card-heading" href="${href}">
+              <h3 class="insight-card-title">${escapeHtml(titleFor(item))}</h3>
+            </a>
             <p class="insight-card-date">${escapeHtml(formatDate(item.created_at))}</p>
+          </div>
+          <a class="insight-card-copy" href="${href}">
             <p class="insight-card-excerpt">${escapeHtml(excerptFor(item))}</p>
           </a>
           ${tags ? `<ul class="tag-list">${tags}</ul>` : ""}
@@ -63,6 +67,7 @@
       })
       .join("");
     list.removeAttribute("aria-busy");
+    if (window.InsightsUI) window.InsightsUI.refresh(lang());
   }
 
   let latest = [];
@@ -92,6 +97,10 @@
       list.removeAttribute("aria-busy");
       show(false);
     });
+
+  if (window.InsightsUI) {
+    window.InsightsUI.init({ getLang: lang });
+  }
 
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
