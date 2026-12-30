@@ -179,6 +179,45 @@ jobs:
           echo "::error::${FC_FUNCTION} was not updated. Apply the ${STACK} Terraform stack, then re-run this workflow."
           exit 1
 
+      - name: Sync Insights asset version on FC
+        env:
+          ALIBABA_CLOUD_ACCESS_KEY_ID: ${{ steps.sts.outputs.access_key_id }}
+          ALIBABA_CLOUD_ACCESS_KEY_SECRET: ${{ steps.sts.outputs.access_key_secret }}
+          ALIBABA_CLOUD_SECURITY_TOKEN: ${{ steps.sts.outputs.security_token }}
+        run: |
+          # Avoid racing deploy-public-site: FC must not advertise ?v=N before OSS has the new file.
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ matrix.stack }}" = "qa" ]; then
+            echo "Waiting 90s so public-site OSS upload can finish before advertising asset version…"
+            sleep 90
+          fi
+
+          aliyun configure set \
+            --profile default \
+            --mode StsToken \
+            --access-key-id "$ALIBABA_CLOUD_ACCESS_KEY_ID" \
+            --access-key-secret "$ALIBABA_CLOUD_ACCESS_KEY_SECRET" \
+            --sts-token "$ALIBABA_CLOUD_SECURITY_TOKEN" \
+            --region "$FC_REGION"
+
+          INSIGHTS_ASSET_VERSION=$(node -e "
+            const fs = require('fs');
+            const src = fs.readFileSync('functions/www-insights/html.js', 'utf8');
+            const code = src.match(/const CODE_ASSET_VERSION = \"(\\d+)\"/);
+            const legacy = src.match(/INSIGHTS_ASSET_VERSION\\?\\.trim\\(\\)\\s*\\|\\|\\s*\"(\\d+)\"/);
+            const version = code ? code[1] : legacy ? legacy[1] : null;
+            if (!version) throw new Error('Could not read CODE_ASSET_VERSION from html.js');
+            process.stdout.write(version);
+          ")
+          echo "INSIGHTS_ASSET_VERSION=${INSIGHTS_ASSET_VERSION}"
+
+          CURRENT=$(aliyun fc GET "/2023-03-30/functions/${FC_FUNCTION}")
+          MERGED=$(echo "$CURRENT" | jq \
+            --arg v "$INSIGHTS_ASSET_VERSION" \
+            '.environmentVariables = ((.environmentVariables // {}) + { INSIGHTS_ASSET_VERSION: $v })
+            | { environmentVariables: .environmentVariables }')
+
+          aliyun fc PUT "/2023-03-30/functions/${FC_FUNCTION}" --body "$MERGED"
+
       - name: Purge Insights CDN cache
         continue-on-error: true
         env:

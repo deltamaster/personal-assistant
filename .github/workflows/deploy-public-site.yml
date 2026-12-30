@@ -58,12 +58,16 @@ jobs:
               echo "OSS_WWW_BUCKET=huhansen-www" >> "$GITHUB_ENV"
               echo "CDN_DOMAIN=www.huhansen.cn" >> "$GITHUB_ENV"
               echo "ALICLOUD_REGION=cn-shanghai" >> "$GITHUB_ENV"
+              echo "FC_REGION=cn-shanghai" >> "$GITHUB_ENV"
+              echo "FC_FUNCTION=www-insights" >> "$GITHUB_ENV"
               ;;
             qa)
               echo "OSS_ENDPOINT=oss-ap-southeast-1.aliyuncs.com" >> "$GITHUB_ENV"
               echo "OSS_WWW_BUCKET=huhansen-www-qa" >> "$GITHUB_ENV"
               echo "CDN_DOMAIN=www-qa.huhansen.com" >> "$GITHUB_ENV"
               echo "ALICLOUD_REGION=ap-southeast-1" >> "$GITHUB_ENV"
+              echo "FC_REGION=ap-southeast-1" >> "$GITHUB_ENV"
+              echo "FC_FUNCTION=www-insights-qa" >> "$GITHUB_ENV"
               ;;
             *)
               echo "::error::Unknown stack: $STACK"
@@ -153,6 +157,8 @@ jobs:
             esac
             ossutil cp "$f" "oss://${OSS_WWW_BUCKET}/${rel}" --update --meta "$meta" --disable-dir-object
           done
+          LOCAL_UI_BYTES=$(wc -c < public-site/insights-ui.js | tr -d " ")
+          echo "Local insights-ui.js bytes: ${LOCAL_UI_BYTES}"
 
       - name: Purge CDN cache
         continue-on-error: true
@@ -171,3 +177,48 @@ jobs:
           aliyun cdn RefreshObjectCaches \
             --ObjectPath "https://${CDN_DOMAIN}/" \
             --ObjectType Directory
+
+      - name: Purge Insights static assets
+        continue-on-error: true
+        env:
+          ALIBABA_CLOUD_ACCESS_KEY_ID: ${{ steps.sts.outputs.access_key_id }}
+          ALIBABA_CLOUD_ACCESS_KEY_SECRET: ${{ steps.sts.outputs.access_key_secret }}
+          ALIBABA_CLOUD_SECURITY_TOKEN: ${{ steps.sts.outputs.security_token }}
+        run: |
+          aliyun configure set \
+            --profile default \
+            --mode StsToken \
+            --access-key-id "$ALIBABA_CLOUD_ACCESS_KEY_ID" \
+            --access-key-secret "$ALIBABA_CLOUD_ACCESS_KEY_SECRET" \
+            --sts-token "$ALIBABA_CLOUD_SECURITY_TOKEN" \
+            --region "$ALICLOUD_REGION"
+          ASSET_V=$(grep -oE 'insights-ui\.js\?v=[0-9]+' public-site/index.html | head -1 | sed 's/.*v=//')
+          echo "Insights asset version: ${ASSET_V}"
+          aliyun cdn RefreshObjectCaches \
+            --ObjectPath "https://${CDN_DOMAIN}/insights-ui.js"$'\n'"https://${CDN_DOMAIN}/insights-ui.js?v=${ASSET_V}"$'\n'"https://${CDN_DOMAIN}/insights.css"$'\n'"https://${CDN_DOMAIN}/insights.css?v=${ASSET_V}" \
+            --ObjectType File
+
+      - name: Sync Insights asset version on FC (after OSS upload)
+        env:
+          ALIBABA_CLOUD_ACCESS_KEY_ID: ${{ steps.sts.outputs.access_key_id }}
+          ALIBABA_CLOUD_ACCESS_KEY_SECRET: ${{ steps.sts.outputs.access_key_secret }}
+          ALIBABA_CLOUD_SECURITY_TOKEN: ${{ steps.sts.outputs.security_token }}
+        run: |
+          aliyun configure set \
+            --profile default \
+            --mode StsToken \
+            --access-key-id "$ALIBABA_CLOUD_ACCESS_KEY_ID" \
+            --access-key-secret "$ALIBABA_CLOUD_ACCESS_KEY_SECRET" \
+            --sts-token "$ALIBABA_CLOUD_SECURITY_TOKEN" \
+            --region "$FC_REGION"
+
+          ASSET_V=$(grep -oE 'insights-ui\.js\?v=[0-9]+' public-site/index.html | head -1 | sed 's/.*v=//')
+          echo "INSIGHTS_ASSET_VERSION=${ASSET_V}"
+
+          CURRENT=$(aliyun fc GET "/2023-03-30/functions/${FC_FUNCTION}")
+          MERGED=$(echo "$CURRENT" | jq \
+            --arg v "$ASSET_V" \
+            '.environmentVariables = ((.environmentVariables // {}) + { INSIGHTS_ASSET_VERSION: $v })
+            | { environmentVariables: .environmentVariables }')
+
+          aliyun fc PUT "/2023-03-30/functions/${FC_FUNCTION}" --body "$MERGED"
