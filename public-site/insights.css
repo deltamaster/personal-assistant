@@ -245,3 +245,66 @@
   color: var(--yellow);
 }
 
+/* Homepage only: sit latest items in the INSIGHTS panel, not a card-in-card. */
+#insights .insight-card {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+#insights .insight-home-list {
+  gap: 0.7rem;
+}
+
+#insights .panel-body {
+  padding: 1rem 1.5rem 1.1rem;
+}
+
+#insights .panel-body p {
+  margin: 0;
+  max-width: none;
+}
+
+#insights .insight-card-title {
+  margin: 0 0 0.12rem;
+  font-size: 1.05rem;
+}
+
+#insights .insight-card-date {
+  margin: 0 0 0.18rem;
+}
+
+#insights .insight-card-excerpt {
+  margin: 0;
+}
+
+#insights .tag-list {
+  margin: 0.3rem 0 0;
+}
+
+#insights .panel-body > p {
+  margin: 0.45rem 0 0;
+}
+
+#insights .insight-home-more {
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  #insights .panel-body {
+    padding: 0.7rem 1.25rem 0.8rem;
+  }
+
+  #insights .insight-home-list {
+    gap: 0.55rem;
+  }
+
+  #insights .insight-card-title {
+    font-size: 1rem;
+  }
+
+  #insights .panel-body > p {
+    margin-top: 0.3rem;
+  }
+}
+
