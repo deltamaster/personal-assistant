@@ -27,7 +27,7 @@ function publicOrigin() {
 }
 
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "6";
+  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "7";
 }
 
 function formatDate(iso, lang) {
@@ -139,12 +139,34 @@ function localizedTitle(insight, lang) {
   return pickLocalized(insight, lang, "title");
 }
 
+function renderedBody(insight, lang) {
+  const picked = pickLocalized(insight, lang, "body");
+  return `${picked.fallback ? fallbackHint(lang) : ""}${renderInsightMarkdown(picked.value)}`;
+}
+
+function publicInsightPayload(insight) {
+  const item = toPublicInsight(insight, { includeBody: true });
+  item.html_zh = renderedBody(insight, "zh");
+  item.html_en = renderedBody(insight, "en");
+  return item;
+}
+
+function excerptNeedsExpand(excerpt) {
+  return /…\s*$/.test(String(excerpt || "").trim());
+}
+
 function listItemHtml(insight) {
   const href = `/insights/${encodeURIComponent(insight.slug)}/`;
   const zhTitle = localizedTitle(insight, "zh");
   const enTitle = localizedTitle(insight, "en");
   const zhExcerpt = excerptFromMarkdown(insight.body_zh) || excerptFromMarkdown(insight.body_en);
   const enExcerpt = excerptFromMarkdown(insight.body_en) || excerptFromMarkdown(insight.body_zh);
+  const zhHint = excerptNeedsExpand(zhExcerpt)
+    ? `<p class="insight-expand-hint lang-zh">点击正文展开全文</p>`
+    : "";
+  const enHint = excerptNeedsExpand(enExcerpt)
+    ? `<p class="insight-expand-hint lang-en" hidden>Click the text to read the full note</p>`
+    : "";
   return `<article class="insight-card" data-slug="${escapeHtml(insight.slug)}" data-created="${escapeHtml(insight.created_at)}">
     <div class="insight-card-head">
       <a class="insight-card-heading" href="${escapeHtml(href)}">
@@ -157,10 +179,15 @@ function listItemHtml(insight) {
     </div>
     <p class="insight-card-date lang-zh">${escapeHtml(formatDate(insight.created_at, "zh"))}</p>
     <p class="insight-card-date lang-en" hidden>${escapeHtml(formatDate(insight.created_at, "en"))}</p>
-    <a class="insight-card-copy" href="${escapeHtml(href)}">
+    <div class="insight-card-copy">
       <p class="insight-card-excerpt lang-zh">${escapeHtml(zhExcerpt)}</p>
       <p class="insight-card-excerpt lang-en" hidden>${escapeHtml(enExcerpt)}</p>
-    </a>
+      ${zhHint}${enHint}
+    </div>
+    <div class="insight-card-expand">
+      <div class="insight-card-full markdown-body lang-zh">${renderedBody(insight, "zh")}</div>
+      <div class="insight-card-full markdown-body lang-en" hidden>${renderedBody(insight, "en")}</div>
+    </div>
     ${tagList(insight.tags)}
   </article>`;
 }
@@ -168,7 +195,7 @@ function listItemHtml(insight) {
 function renderListPage(insights) {
   const origin = publicOrigin();
   const canonical = `${origin}/insights/`;
-  const payload = insights.map((row) => toPublicInsight(row));
+  const payload = insights.map((row) => publicInsightPayload(row));
   const inner = `
       <header class="insights-hero">
         <p class="kicker lang-zh">// 洞见</p>
@@ -314,4 +341,5 @@ module.exports = {
   renderArticlePage,
   renderNotFoundPage,
   renderSitemap,
+  publicInsightPayload,
 };

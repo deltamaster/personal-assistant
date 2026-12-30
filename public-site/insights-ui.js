@@ -10,6 +10,8 @@
       wechatHint: "链接已复制，可粘贴到微信或朋友圈",
       expand: "展开全文",
       collapse: "收起全文",
+      hint: "点击正文展开全文",
+      collapseHint: "点击正文收起",
     },
     en: {
       share: "Share",
@@ -21,10 +23,11 @@
       wechatHint: "Link copied. Paste it into WeChat or Moments.",
       expand: "Show full note",
       collapse: "Show less",
+      hint: "Click the text to read the full note",
+      collapseHint: "Click the text to collapse",
     },
   };
 
-  const bodyCache = new Map();
   let openMenu = null;
   let activeLang = "zh";
   let getLang = () => (localStorage.getItem("site-lang") === "en" ? "en" : "zh");
@@ -169,113 +172,146 @@
     fillShareControl(wrap, slug);
   }
 
-  async function loadArticleBodies(slug) {
-    if (bodyCache.has(slug)) return bodyCache.get(slug);
-    const pending = fetch(`/insights/${encodeURIComponent(slug)}/`, { cache: "no-store" }).then(async (res) => {
-      if (!res.ok) throw new Error(String(res.status));
-      const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      return {
-        zh: doc.querySelector(".insight-body.lang-zh") || doc.querySelector(".insight-body"),
-        en: doc.querySelector(".insight-body.lang-en") || doc.querySelector(".insight-body"),
-      };
-    });
-    bodyCache.set(slug, pending);
+  function visibleFull(card) {
+    const nodes = [...card.querySelectorAll(".insight-card-full")];
+    return nodes.find((node) => !node.hidden) || nodes[0] || null;
+  }
+
+  function cardHasFullText(card) {
+    const full = visibleFull(card);
+    return Boolean(full && String(full.textContent || "").trim());
+  }
+
+  function prefersReducedMotion() {
     try {
-      return await pending;
-    } catch (err) {
-      bodyCache.delete(slug);
-      throw err;
+      return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      return false;
     }
   }
 
-  function cloneBody(source) {
-    if (!source) return null;
-    const clone = source.cloneNode(true);
-    clone.hidden = false;
-    clone.removeAttribute("hidden");
-    clone.classList.remove("lang-zh", "lang-en", "insight-body");
-    clone.classList.add("insight-card-full", "markdown-body");
-    return clone;
+  function setRegionMotion(region, open, animate) {
+    if (!region) return;
+    const reduce = !animate || prefersReducedMotion();
+    region.style.transition = reduce ? "none" : "";
+    if (open) {
+      region.style.maxHeight = `${Math.max(region.scrollHeight, 0)}px`;
+      region.style.opacity = "1";
+      if (reduce) {
+        region.style.maxHeight = "none";
+      } else {
+        const done = (event) => {
+          if (event && event.target !== region) return;
+          if (region.style.maxHeight !== "0px") region.style.maxHeight = "none";
+          region.removeEventListener("transitionend", done);
+        };
+        region.addEventListener("transitionend", done);
+      }
+      return;
+    }
+    const current = region.style.maxHeight;
+    if (!current || current === "none") {
+      region.style.maxHeight = `${Math.max(region.scrollHeight, region.offsetHeight, 0)}px`;
+      void region.offsetHeight;
+    }
+    region.style.maxHeight = "0px";
+    region.style.opacity = "0";
   }
 
-  function setCopyHidden(card, hidden) {
-    card.querySelectorAll(".insight-card-copy").forEach((el) => {
-      el.hidden = hidden;
+  function ensureHint(card) {
+    const copy = card.querySelector(".insight-card-copy");
+    const expand = card.querySelector(".insight-card-expand");
+    if (!copy) return;
+    const truncated = cardIsTruncated(card) && cardHasFullText(card);
+    const expanded = card.classList.contains("is-expanded");
+    copy.querySelectorAll(".insight-expand-hint").forEach((el) => {
+      el.hidden = !truncated || expanded;
     });
+    if (!truncated) {
+      if (expand) {
+        expand.querySelectorAll(".insight-collapse-hint").forEach((el) => {
+          el.hidden = true;
+        });
+      }
+      return;
+    }
+    let hint =
+      copy.querySelector(".insight-expand-hint:not(.lang-zh):not(.lang-en)") ||
+      copy.querySelector(".insight-expand-hint:not([hidden])") ||
+      copy.querySelector(".insight-expand-hint");
+    if (!hint) {
+      hint = document.createElement("p");
+      hint.className = "insight-expand-hint";
+      copy.appendChild(hint);
+    }
+    hint.hidden = expanded;
+    hint.textContent = labels().hint;
+    if (!expand) return;
+    let collapseHint = expand.querySelector(".insight-collapse-hint");
+    if (!collapseHint) {
+      collapseHint = document.createElement("p");
+      collapseHint.className = "insight-collapse-hint";
+      expand.appendChild(collapseHint);
+    }
+    collapseHint.hidden = !expanded;
+    collapseHint.textContent = labels().collapseHint;
   }
 
-  function setExpandedFlag(card, on) {
+  function setExpandedFlag(card, on, animate) {
     card.classList.toggle("is-expanded", on);
     card.querySelectorAll("[data-insight-expand]").forEach((el) => {
       el.setAttribute("aria-expanded", String(on));
       el.setAttribute("aria-label", on ? labels().collapse : labels().expand);
     });
-    const full = card.querySelector(".insight-card-full");
-    if (full) full.hidden = !on;
-    setCopyHidden(card, on);
+    const expand = card.querySelector(".insight-card-expand");
+    const copy = card.querySelector(".insight-card-copy");
+    if (expand) expand.setAttribute("aria-hidden", on ? "false" : "true");
+    ensureHint(card);
+    setRegionMotion(copy, !on, animate);
+    setRegionMotion(expand, on, animate);
   }
 
-  async function expandCard(card) {
-    const slug = card.dataset.slug;
-    if (!slug) return;
-    let full = card.querySelector(".insight-card-full");
-    if (!full) {
-      full = document.createElement("div");
-      full.className = "insight-card-full markdown-body";
-      const copy = card.querySelector(".insight-card-copy");
-      if (copy && copy.parentNode) copy.parentNode.insertBefore(full, copy.nextSibling);
-      else card.appendChild(full);
-    }
-    full.hidden = false;
-    full.setAttribute("aria-busy", "true");
-    try {
-      const bodies = await loadArticleBodies(slug);
-      const source = activeLang === "en" ? bodies.en || bodies.zh : bodies.zh || bodies.en;
-      const clone = cloneBody(source);
-      if (!clone) throw new Error("missing body");
-      full.replaceWith(clone);
-      setExpandedFlag(card, true);
-      markExpandable(card);
-    } catch {
-      full.removeAttribute("aria-busy");
-      full.hidden = true;
-      setExpandedFlag(card, false);
-    }
+  function expandCard(card, animate) {
+    if (!cardHasFullText(card)) return;
+    setExpandedFlag(card, true, animate !== false);
+    markExpandable(card);
   }
 
-  function collapseCard(card) {
-    setExpandedFlag(card, false);
+  function collapseCard(card, animate) {
+    setExpandedFlag(card, false, animate !== false);
+    markExpandable(card);
   }
 
   function markExpandable(card) {
-    const truncated = cardIsTruncated(card);
+    const truncated = cardIsTruncated(card) && cardHasFullText(card);
     card.classList.toggle("is-truncated", truncated);
-    card.querySelectorAll(".insight-card-heading, .insight-card-copy, .insight-card-full").forEach((el) => {
+    card.querySelectorAll(".insight-card-heading").forEach((el) => {
+      el.removeAttribute("data-insight-expand");
+      el.removeAttribute("aria-expanded");
+      el.removeAttribute("aria-label");
+    });
+    card.querySelectorAll(".insight-card-copy, .insight-card-expand, .insight-card-full").forEach((el) => {
       if (truncated) {
         el.setAttribute("data-insight-expand", "true");
         el.setAttribute("aria-expanded", card.classList.contains("is-expanded") ? "true" : "false");
-        if (el.classList.contains("insight-card-full")) {
-          el.setAttribute("tabindex", "0");
-          el.setAttribute("role", "button");
-        }
+        el.setAttribute("tabindex", "0");
+        el.setAttribute("role", "button");
         el.setAttribute("aria-label", card.classList.contains("is-expanded") ? labels().collapse : labels().expand);
       } else {
         el.removeAttribute("data-insight-expand");
         el.removeAttribute("aria-expanded");
         el.removeAttribute("aria-label");
-        if (el.classList.contains("insight-card-full")) {
-          el.removeAttribute("tabindex");
-          el.removeAttribute("role");
-        }
+        el.removeAttribute("tabindex");
+        el.removeAttribute("role");
       }
     });
+    ensureHint(card);
   }
 
-  async function toggleCard(card) {
-    if (!card.classList.contains("is-truncated") && !cardIsTruncated(card)) return;
+  function toggleCard(card) {
+    if (!card.classList.contains("is-truncated") && !(cardIsTruncated(card) && cardHasFullText(card))) return;
     if (card.classList.contains("is-expanded")) collapseCard(card);
-    else await expandCard(card);
+    else expandCard(card);
   }
 
   async function nativeShare(slug, title) {
@@ -333,6 +369,8 @@
     if (!slug) return;
     markExpandable(card);
     ensureShare(card, slug);
+    if (card.classList.contains("is-expanded") && cardHasFullText(card)) setExpandedFlag(card, true, false);
+    else setExpandedFlag(card, false, false);
   }
 
   function enhanceArticle() {
@@ -350,7 +388,7 @@
     document.querySelectorAll(".insight-card[data-slug]").forEach((card) => {
       const wasExpanded = card.classList.contains("is-expanded");
       enhanceCard(card);
-      if (wasExpanded) expandCard(card);
+      if (wasExpanded && cardHasFullText(card)) expandCard(card, false);
     });
     enhanceArticle();
     closeMenu();
@@ -375,10 +413,14 @@
     }
     if (openMenu && !event.target.closest(".insight-share-wrap")) closeMenu();
 
-    const expandTarget = event.target.closest("[data-insight-expand]");
-    if (!expandTarget) return;
-    const card = expandTarget.closest(".insight-card");
+    const bodyTarget = event.target.closest(
+      ".insight-card-copy, .insight-card-expand, .insight-card-full, .insight-expand-hint, .insight-collapse-hint"
+    );
+    if (!bodyTarget) return;
+    const card = bodyTarget.closest(".insight-card");
     if (!card) return;
+    const link = event.target.closest("a");
+    if (link && card.contains(link) && !link.classList.contains("insight-card-heading")) return;
     event.preventDefault();
     toggleCard(card);
   }
@@ -391,9 +433,11 @@
       return;
     }
     if (event.key !== "Enter" && event.key !== " ") return;
-    const full = event.target.closest(".insight-card-full[data-insight-expand]");
-    if (!full) return;
-    const card = full.closest(".insight-card");
+    const body = event.target.closest(
+      ".insight-card-copy[data-insight-expand], .insight-card-expand[data-insight-expand], .insight-card-full[data-insight-expand]"
+    );
+    if (!body) return;
+    const card = body.closest(".insight-card");
     if (!card) return;
     event.preventDefault();
     toggleCard(card);

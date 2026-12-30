@@ -27,6 +27,20 @@
     return item.excerpt_zh || item.excerpt_en || "";
   }
 
+  function htmlFor(item) {
+    const html = lang() === "en" ? item.html_en || item.html_zh || "" : item.html_zh || item.html_en || "";
+    if (html) return html;
+    const body = lang() === "en" ? item.body_en || item.body_zh || "" : item.body_zh || item.body_en || "";
+    return body ? `<p>${escapeHtml(body)}</p>` : "";
+  }
+
+  function hintHtml(excerpt) {
+    if (!/…\s*$/.test(String(excerpt || "").trim())) return "";
+    return lang() === "en"
+      ? `<p class="insight-expand-hint">Click the text to read the full note</p>`
+      : `<p class="insight-expand-hint">点击正文展开全文</p>`;
+  }
+
   function formatDate(iso) {
     if (!iso) return "";
     const date = new Date(iso);
@@ -49,6 +63,7 @@
     list.innerHTML = latest
       .map((item) => {
         const href = `/insights/${encodeURIComponent(item.slug)}/`;
+        const excerpt = excerptFor(item);
         const tags = (item.tags || [])
           .map((tag) => `<li><span class="tag">${escapeHtml(tag)}</span></li>`)
           .join("");
@@ -60,9 +75,13 @@
             <div class="insight-share-wrap"></div>
           </div>
           <p class="insight-card-date">${escapeHtml(formatDate(item.created_at))}</p>
-          <a class="insight-card-copy" href="${href}">
-            <p class="insight-card-excerpt">${escapeHtml(excerptFor(item))}</p>
-          </a>
+          <div class="insight-card-copy">
+            <p class="insight-card-excerpt">${escapeHtml(excerpt)}</p>
+            ${hintHtml(excerpt)}
+          </div>
+          <div class="insight-card-expand">
+            <div class="insight-card-full markdown-body">${htmlFor(item)}</div>
+          </div>
           ${tags ? `<ul class="tag-list">${tags}</ul>` : ""}
         </article>`;
       })
