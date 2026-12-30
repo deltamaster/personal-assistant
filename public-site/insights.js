@@ -49,7 +49,7 @@
       document.title = title;
       setMeta("og:title", title, "property");
       setMeta("twitter:title", title);
-      // Replace the bilingual server title with the current language title.
+      // Keep the browser tab title in the language the reader selected.
     }
     if (description) {
       setMeta("description", description);
