@@ -48,6 +48,7 @@
     if (title) {
       document.title = title;
       setMeta("og:title", title, "property");
+      setMeta("twitter:title", title);
     }
     if (description) {
       setMeta("description", description);
