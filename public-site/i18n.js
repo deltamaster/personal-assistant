@@ -19,6 +19,7 @@ window.SITE_I18N = {
       skills: "技能专长 · ",
       life: "个人生活 · ",
       tools: "实用工具 · ",
+      insights: "洞见 · ",
       contact: "联系方式 · ",
       heroName: "胡瀚森 ",
       nav: "主导航",
@@ -153,9 +154,13 @@ window.SITE_I18N = {
         modalAlt: "微信公众号二维码",
       },
     },
+    insights: {
+      more: "全部洞见 →",
+    },
     footer: {
       tools: "工具箱",
       songs: "歌单",
+      insights: "洞见",
       game: "架构演进",
     },
   },
@@ -179,6 +184,7 @@ window.SITE_I18N = {
       skills: "Skills · ",
       life: "Personal life · ",
       tools: "Utilities · ",
+      insights: "Insights · ",
       contact: "Contact · ",
       heroName: "Hansen Hu ",
       nav: "Main navigation",
@@ -314,9 +320,13 @@ window.SITE_I18N = {
         modalAlt: "WeChat Official Account QR code",
       },
     },
+    insights: {
+      more: "All insights →",
+    },
     footer: {
       tools: "Tools",
       songs: "Songs",
+      insights: "Insights",
       game: "Architecture Evolve",
     },
   },

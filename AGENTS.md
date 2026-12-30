@@ -1,7 +1,7 @@
 # AGENTS.md — Personal Dashboard
 
 > **Read this first.** Single source of truth for AI agents and implementers.
-> Repo status: **portfolio, travel, movies, and songs modules are implemented**. Shanghai prod + Singapore QA stacks in Terraform; apply/deploy via GitHub Actions.
+> Repo status: **portfolio, travel, movies, songs, and insights modules are implemented**. Shanghai prod + Singapore QA stacks in Terraform; apply/deploy via GitHub Actions.
 
 ## Doc map
 
@@ -30,6 +30,7 @@ Personal dashboard for one user (`huhansen318@hotmail.com`):
 | **Travel** | Visits, flights, trains, CDN-served photo gallery |
 | **Movies** | Douban-linked watch log, ratings, director stats |
 | **Songs** | Public playlist (`www.huhansen.cn/songs`, QA `www-qa.huhansen.com/songs`), edited on the dashboard |
+| **Insights** | Public 洞见 notes (`www.huhansen.cn/insights`, QA `www-qa.huhansen.com/insights`), bilingual markdown, edited on the dashboard |
 | **Public tools** | Browser-only utilities at `www.huhansen.cn/tools` (X.509 parser, image crop/compress) |
 
 The public personal site (`www.huhansen.cn`) is a separate static origin in `public-site/`. QA mirrors it at `www-qa.huhansen.com`. Modules use live OTS data in production. One-off SQLite import scripts remain under `scripts/` (see [TECHNICAL_SPEC.md § Migration](./TECHNICAL_SPEC.md#migration)).
@@ -50,7 +51,7 @@ The public personal site (`www.huhansen.cn`) is a separate static origin in `pub
 | OSS vault bucket | **Private** — FC zip artifacts only; block public access |
 | Auth protocol | OAuth 2.0 Authorization Code — **not** Implicit Flow |
 | Static UI | Next.js `output: "export"` — no SSR in production |
-| API auth | Session check in **every** dashboard API handler (client guard is UX only). Auth.js routes and the public `www-songs` `GET /api/songs` are the exceptions. |
+| API auth | Session check in **every** dashboard API handler (client guard is UX only). Auth.js routes and the public `www-songs` `GET /api/songs` plus `www-insights` `/insights` HTML and `GET /api/insights` are the exceptions. |
 
 ---
 
@@ -73,7 +74,7 @@ The public personal site (`www.huhansen.cn`) is a separate static origin in `pub
 
 | Pattern | This project |
 |---|---|
-| Serverless API | FC **pay-per-invocation** (`custom.debian10` zip for the dashboard API; `nodejs20` for `www-songs`; `minInstances: 0`) |
+| Serverless API | FC **pay-per-invocation** (`custom.debian10` zip for the dashboard API; `nodejs20` for `www-songs` and `www-insights`; `minInstances: 0`) |
 | Static UI | Next.js **`output: "export"`** → OSS; no SSR/container always running |
 | Data reads/writes | OTS **`GetRange`** on small tables; 按量 CU within monthly free tier (10M read / 10M write CU) |
 | Media | Visit photos and posters on the public web bucket, served through CDN; vault holds private FC zips |
@@ -127,6 +128,7 @@ MICROSOFT_CONSUMER_TENANT_ID= 9188040d-6ce5-4aae-b5-5e4b370a0ae8  # documented M
 FC_SERVICE= personal-dashboard
 FC_FUNCTION= api          # QA: api-qa
 FC_FUNCTION_WWW_SONGS= www-songs  # QA: www-songs-qa
+FC_FUNCTION_WWW_INSIGHTS= www-insights  # QA: www-insights-qa
 FC_MIN_INSTANCES= 0       # required — zero idle cost
 ```
 
@@ -141,16 +143,16 @@ https://pd.huhansen.cn                    https://www.huhansen.cn
         │                                          │
    Alibaba CDN (+ SSL)                        Alibaba CDN (+ SSL)
         │                                          │
-        ├── /*      → OSS huhansen-web             ├── /*         → OSS huhansen-www
-        │           (static export + photos        └── /api/songs → FC www-songs
-        │            + posters, public)                       (GetRange www_songs)
-        └── /api/*  → FC api (custom.debian10 zip)
+        ├── /*      → OSS huhansen-web             ├── /*              → OSS huhansen-www
+        │           (static export + photos        ├── /api/songs     → FC www-songs
+        │            + posters, public)            ├── /insights*     → FC www-insights
+        └── /api/*  → FC api (custom.debian10 zip) └── /api/insights  → FC www-insights
                             │
-                            ├── OTS pd-dashboard (8 tables)
+                            ├── OTS pd-dashboard (9 tables)
                             └── OSS personal-dashboard-vault (private FC zips)
 ```
 
-Shanghai prod CDN scopes differ: `pd.huhansen.cn` is `domestic` (仅中国内地); `www.huhansen.cn` is `global`. QA uses the same CDN → OSS / FC pattern at `pd-qa.huhansen.com` with `pd-web-qa`, `pd-vault-qa`, `pd-dash-qa`, and FC `api-qa`. The public site QA mirror is `www-qa.huhansen.com` → OSS `huhansen-www-qa`, with `/api/songs` → FC `www-songs-qa` reading `pd-dash-qa` table `www_songs`. Cloudflare proxies `pd-qa` and `www-qa`; Aliyun CDN SSL stays off on those QA hostnames. QA CDN scope is `overseas`.
+Shanghai prod CDN scopes differ: `pd.huhansen.cn` is `domestic` (仅中国内地); `www.huhansen.cn` is `global`. QA uses the same CDN → OSS / FC pattern at `pd-qa.huhansen.com` with `pd-web-qa`, `pd-vault-qa`, `pd-dash-qa`, and FC `api-qa`. The public site QA mirror is `www-qa.huhansen.com` → OSS `huhansen-www-qa`, with `/api/songs` → FC `www-songs-qa` reading `pd-dash-qa` table `www_songs`, and `/insights` plus `/api/insights` → FC `www-insights-qa` reading `www_insights`. Cloudflare proxies `pd-qa` and `www-qa`; Aliyun CDN SSL stays off on those QA hostnames. QA CDN scope is `overseas`.
 
 **Two deploy artifacts** (cannot be one Next.js build):
 
@@ -210,6 +212,9 @@ PORTFOLIO_DUMMY_DATA=
 TRAVEL_DUMMY_DATA=
 MOVIES_DUMMY_DATA=
 SONGS_DUMMY_DATA=
+INSIGHTS_DUMMY_DATA=
+WWW_DOMAIN=
+WWW_PUBLIC_ORIGIN=
 ```
 
 ---
@@ -220,12 +225,13 @@ SONGS_DUMMY_DATA=
 app/
   api/           → FC only (Auth.js + REST)
   auth/          → static export (signin, error)
-  portfolio/ travel/ movies/ songs/
+  portfolio/ travel/ movies/ songs/ insights/
 components/
   auth-guard.tsx → client-side route protection
 lib/
   auth.ts api-auth.ts ots/ oss.ts
-functions/www-songs/  → public GET /api/songs
+functions/www-songs/     → public GET /api/songs
+functions/www-insights/  → public /insights HTML + GET /api/insights
 public-site/          → www.huhansen.cn
 docs/
 TECHNICAL_SPEC.md
@@ -239,8 +245,8 @@ AGENTS.md
 1. Azure app registration (personal accounts; redirects on `pd.huhansen.cn`, `pd-qa.huhansen.com`, and localhost) — done
 2. Alibaba provisioning — see [docs/deployment.md](./docs/deployment.md)
 3. Next.js static export + separate API zip + Auth.js + `AuthGuard` — done
-4. Features: portfolio, travel, movies, songs — done
-5. CI/CD: static → OSS, API zip → FC, public site + `www-songs` — done
+4. Features: portfolio, travel, movies, songs, insights — done
+5. CI/CD: static → OSS, API zip → FC, public site + `www-songs` + `www-insights` — done
 6. SQLite import scripts exist under `scripts/` for one-off use (see spec)
 
 ---
@@ -252,7 +258,7 @@ AGENTS.md
 - [ ] Vault bucket never publicly readable; it stores FC zips
 - [ ] Web bucket holds static assets plus CDN-served visit photos and movie posters
 - [ ] `AUTH_URL` in prod is `https://pd.huhansen.cn` (QA: `https://pd-qa.huhansen.com`), not the FC trigger URL
-- [ ] FC `minInstances` = 0 for `api` / `api-qa` and `www-songs` / `www-songs-qa`
+- [ ] FC `minInstances` = 0 for `api` / `api-qa`, `www-songs` / `www-songs-qa`, and `www-insights` / `www-insights-qa`
 - [ ] New infra follows [§ Cost control](./AGENTS.md#cost-control-principles) — no existence/reserved billing without explicit need
 - [ ] Portfolio `updated_at` only changes on valuation edits (see spec § Computed fields)
 - [ ] OTS has **no search indexes** — app uses `GetRange` + client-side filter; indexes incur `#search_index` 预留读能力 with no benefit (see [TECHNICAL_SPEC.md § Query strategy](./TECHNICAL_SPEC.md#query-strategy--no-search-indexes))
@@ -267,11 +273,11 @@ Dev environment is plain Next.js 14 (App Router). **Node 24** Active LTS (see `.
 
 **Critical gotcha — API routes need OAuth vars to even load:** `auth.ts` calls `getOAuthCredentials()` at module load and *throws* if `AUTH_MICROSOFT_ENTRA_ID_ID` / `AUTH_MICROSOFT_ENTRA_ID_SECRET` are missing (outside production build and when Microsoft auth is enabled). Because every `app/api/**` route imports `@/auth`, a missing pair makes **all** API routes (including `/api/auth/session`) return HTTP 500, not 401. For any local API work set both vars — placeholder strings are enough to load the modules and exercise the 401 auth-gate; real Azure values are only needed for an actual Microsoft login.
 
-**Running without cloud backends:** set `QA_DUMMY_DATA=1` to serve built-in sample data for **all** modules (movies/portfolio/travel/songs) without Alibaba OTS, or use the per-module flags `PORTFOLIO_DUMMY_DATA=1` / `TRAVEL_DUMMY_DATA=1` / `MOVIES_DUMMY_DATA=1` / `SONGS_DUMMY_DATA=1` (these per-module flags are dev-only; `QA_DUMMY_DATA` works in any env). All routes still require a valid session unless auth is bypassed (below).
+**Running without cloud backends:** set `QA_DUMMY_DATA=1` to serve built-in sample data for **all** modules (movies/portfolio/travel/songs/insights) without Alibaba OTS, or use the per-module flags `PORTFOLIO_DUMMY_DATA=1` / `TRAVEL_DUMMY_DATA=1` / `MOVIES_DUMMY_DATA=1` / `SONGS_DUMMY_DATA=1` / `INSIGHTS_DUMMY_DATA=1` (these per-module flags are dev-only; `QA_DUMMY_DATA` works in any env). All routes still require a valid session unless auth is bypassed (below).
 
 **QA / agent environment (bypass auth):** set `MICROSOFT_AUTH_ENABLED=false` **and** `NEXT_PUBLIC_MICROSOFT_AUTH_ENABLED=false` (both — the `NEXT_PUBLIC_` one is baked into the client bundle at build time). Then auth is bypassed: `requireSession()` returns a stub owner session (API routes skip the 401), `auth.ts` no longer throws on missing OAuth creds, and the client `SessionProvider` reports an authenticated "QA User". Combine with `QA_DUMMY_DATA=1` for a fully offline QA env.
 
-**QA cloud stack (Terraform):** QA is a **second hosted stack** on the main root via `terraform/env/qa.tfvars` (state key `terraform-state-qa-hosted`) — a hosted dashboard clone (`pd-dash-qa`, `pd-web-qa`, `pd-vault-qa`, FC `api-qa`, CDN `pd-qa.huhansen.com`) plus the public site mirror (`huhansen-www-qa`, CDN `www-qa.huhansen.com`, FC `www-songs-qa`) with **Microsoft auth enforced** (no bypass). **Push to non-`main` branches** that touch `terraform/**` auto-applies QA (same routing as Deploy API/Web); override via **Actions → Terraform → stack `qa`**. The apply adopts previously-created QA resources via `terraform/scripts/import-existing.sh`. Photos upload server-side to `pd-web-qa` (FC env `OSS_MEDIA_BUCKET`). See `terraform/README.md`. The live `pd-dashboard` instance is **production** — never seed/pollute it. QA hostnames on `huhansen.com` are resolved in **Cloudflare**, not Alibaba DNS.
+**QA cloud stack (Terraform):** QA is a **second hosted stack** on the main root via `terraform/env/qa.tfvars` (state key `terraform-state-qa-hosted`) — a hosted dashboard clone (`pd-dash-qa`, `pd-web-qa`, `pd-vault-qa`, FC `api-qa`, CDN `pd-qa.huhansen.com`) plus the public site mirror (`huhansen-www-qa`, CDN `www-qa.huhansen.com`, FC `www-songs-qa` and `www-insights-qa`) with **Microsoft auth enforced** (no bypass). **Push to non-`main` branches** that touch `terraform/**` auto-applies QA (same routing as Deploy API/Web); override via **Actions → Terraform → stack `qa`**. The apply adopts previously-created QA resources via `terraform/scripts/import-existing.sh`. Photos upload server-side to `pd-web-qa` (FC env `OSS_MEDIA_BUCKET`). See `terraform/README.md`. The live `pd-dashboard` instance is **production** — never seed/pollute it. QA hostnames on `huhansen.com` are resolved in **Cloudflare**, not Alibaba DNS.
 
 **Local QA against the cloud:** to run the app locally pointed at the QA data with auth bypassed, set in `.env.local`: `MICROSOFT_AUTH_ENABLED=false`, `NEXT_PUBLIC_MICROSOFT_AUTH_ENABLED=false`, `OTS_INSTANCE_NAME=pd-dash-qa`, `OTS_ENDPOINT=https://pd-dash-qa.ap-southeast-1.ots.aliyuncs.com`. `scripts/qa-seed.mjs` seeds dummy rows into a QA instance (refuses prod instance names).
 

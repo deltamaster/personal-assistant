@@ -1,0 +1,153 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { handler, listInsights, routeInsightsPath } = require("./index");
+
+test("routeInsightsPath maps list, article, json, sitemap, and unknown paths", () => {
+  assert.deepEqual(routeInsightsPath("/insights/"), { kind: "list" });
+  assert.deepEqual(routeInsightsPath("/insights"), { kind: "list" });
+  assert.deepEqual(routeInsightsPath("/insights/index.html"), { kind: "list" });
+  assert.deepEqual(routeInsightsPath("/insights/hello-world/"), { kind: "article", slug: "hello-world" });
+  assert.deepEqual(routeInsightsPath("/insights/hello-world/index.html"), { kind: "article", slug: "hello-world" });
+  assert.deepEqual(routeInsightsPath("/api/insights"), { kind: "json" });
+  assert.deepEqual(routeInsightsPath("/insights/sitemap.xml"), { kind: "sitemap" });
+  assert.deepEqual(routeInsightsPath("/songs/"), { kind: "unknown" });
+});
+
+test("handler rejects writes before touching OTS", async () => {
+  const response = await handler(
+    JSON.stringify({ requestContext: { http: { method: "POST", path: "/api/insights" } } })
+  );
+  assert.equal(response.statusCode, 405);
+  assert.deepEqual(JSON.parse(response.body), { error: "method not allowed" });
+});
+
+test("handler returns 500 JSON when OTS is not configured", async () => {
+  const previous = process.env.OTS_ENDPOINT;
+  delete process.env.OTS_ENDPOINT;
+  delete process.env.OTS_INSTANCE_NAME;
+  try {
+    const response = await handler(
+      JSON.stringify({ requestContext: { http: { method: "GET", path: "/api/insights" } } })
+    );
+    assert.equal(response.statusCode, 500);
+    assert.equal(JSON.parse(response.body).error, "insights unavailable");
+  } finally {
+    if (previous !== undefined) process.env.OTS_ENDPOINT = previous;
+  }
+});
+
+test("listInsights follows the range cursor and publishedInsights is applied by the handler", async () => {
+  const pages = [
+    {
+      rows: [
+        {
+          primaryKey: [{ name: "insight_id", value: "a" }],
+          attributes: [
+            { columnName: "slug", columnValue: "draft-note" },
+            { columnName: "title_zh", columnValue: "草稿" },
+            { columnName: "body_zh", columnValue: "未发布" },
+            { columnName: "status", columnValue: "draft" },
+            { columnName: "created_at", columnValue: "2026-12-02T00:00:00.000Z" },
+          ],
+        },
+        {
+          primaryKey: [{ name: "insight_id", value: "b" }],
+          attributes: [
+            { columnName: "slug", columnValue: "live-note" },
+            { columnName: "title_zh", columnValue: "已发布" },
+            { columnName: "body_zh", columnValue: "正文" },
+            { columnName: "status", columnValue: "published" },
+            { columnName: "created_at", columnValue: "2026-12-01T00:00:00.000Z" },
+            { columnName: "tags", columnValue: '["sre"]' },
+          ],
+        },
+      ],
+      nextStartPrimaryKey: [{ name: "insight_id", value: "c" }],
+    },
+    { rows: [] },
+  ];
+  const client = {
+    getRange(params, cb) {
+      cb(null, pages.shift());
+    },
+  };
+  const rows = await listInsights(client);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].status, "draft");
+  assert.equal(rows[1].slug, "live-note");
+});
+
+test("GET article HTML 404s for drafts and unknown slugs", async () => {
+  const index = require("./index");
+  const originalLoad = index.loadInsights;
+  index.loadInsights = async () => [
+    {
+      id: "d1",
+      slug: "only-draft",
+      title_zh: "草稿",
+      title_en: "",
+      body_zh: "秘密",
+      body_en: "",
+      tags: [],
+      status: "draft",
+      created_at: "2026-12-01T00:00:00.000Z",
+      modified_at: "2026-12-01T00:00:00.000Z",
+    },
+  ];
+  try {
+    const draft = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/only-draft/" } },
+    });
+    assert.equal(draft.statusCode, 404);
+    assert.match(draft.headers["cache-control"], /max-age=180/);
+    assert.match(draft.body, /未找到这篇洞见/);
+    assert.doesNotMatch(draft.body, /秘密/);
+
+    const missing = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/no-such-slug/" } },
+    });
+    assert.equal(missing.statusCode, 404);
+  } finally {
+    index.loadInsights = originalLoad;
+  }
+});
+
+test("GET published article returns both languages in one HTML document", async () => {
+  const index = require("./index");
+  const originalLoad = index.loadInsights;
+  index.loadInsights = async () => [
+    {
+      id: "p1",
+      slug: "live-note",
+      title_zh: "已发布",
+      title_en: "Published",
+      body_zh: "中文正文",
+      body_en: "English body",
+      tags: ["sre"],
+      status: "published",
+      created_at: "2026-12-01T00:00:00.000Z",
+      modified_at: "2026-12-01T00:00:00.000Z",
+    },
+  ];
+  try {
+    const response = await handler({
+      requestContext: { http: { method: "GET", path: "/insights/live-note/" } },
+    });
+    assert.equal(response.statusCode, 200);
+    assert.match(response.headers["cache-control"], /max-age=86400/);
+    assert.match(response.body, /已发布/);
+    assert.match(response.body, /Published/);
+    assert.match(response.body, /中文正文/);
+    assert.match(response.body, /English body/);
+    const json = await handler({
+      requestContext: { http: { method: "GET", path: "/api/insights" } },
+    });
+    assert.equal(json.statusCode, 200);
+    const payload = JSON.parse(json.body);
+    assert.equal(payload.insights.length, 1);
+    assert.equal(payload.insights[0].slug, "live-note");
+    assert.equal(payload.insights[0].body_zh, undefined);
+  } finally {
+    index.loadInsights = originalLoad;
+  }
+});

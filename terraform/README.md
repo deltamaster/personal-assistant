@@ -27,10 +27,10 @@ QA is a **hosted clone of prod** on the same Terraform root (not a separate root
 
 | Resource | QA name |
 |---|---|
-| OTS | `pd-dash-qa` (8 tables including `www_songs`, no search indexes) |
+| OTS | `pd-dash-qa` (9 tables including `www_songs` and `www_insights`, no search indexes) |
 | OSS | `pd-web-qa` (public static + visit photos), `pd-vault-qa` (private; holds `fc/api-qa.zip` and `fc/www-songs-qa.zip`), `huhansen-www-qa` (public site) |
-| FC v3 | `api-qa` + HTTP trigger + custom domain `api.pd-qa.huhansen.com`; `www-songs-qa` for `GET /api/songs` |
-| CDN | `pd-qa.huhansen.com` → `/*` web bucket, `/api/*` → FC; `www-qa.huhansen.com` → `/*` www bucket, `/api/songs` → `www-songs-qa` |
+| FC v3 | `api-qa` + HTTP trigger + custom domain `api.pd-qa.huhansen.com`; `www-songs-qa` for `GET /api/songs`; `www-insights-qa` for `/insights` HTML and `GET /api/insights` |
+| CDN | `pd-qa.huhansen.com` → `/*` web bucket, `/api/*` → FC; `www-qa.huhansen.com` → `/*` www bucket, `/api/songs` → `www-songs-qa`, `/insights` and `/api/insights` → `www-insights-qa` |
 
 State key: **`terraform-state-qa-hosted`** (distinct from the retired data-only root). QA apply restores the latest saved state from any branch, then saves state even if apply fails, so a cache miss is not the common path. **Push to any non-`main` branch** that touches `terraform/**` runs **Terraform → apply** on QA automatically (same as Deploy API/Web). Manual override: **Actions → Terraform → stack `qa`**. The apply job runs `terraform/scripts/import-existing.sh` first (`FC_FUNCTION=api-qa`, `CDN_DOMAIN=pd-qa.huhansen.com`) so the OTS instance / buckets / CDN domain already created earlier are **adopted**, then reconfigured (CDN origin → web bucket + `/api/*` rules).
 
@@ -126,7 +126,7 @@ Dashboard CDN scope: **仅中国内地** (`cdn_scope = domestic`). Static origin
 
 ### Public personal site — `www.huhansen.cn` / QA `www-qa.huhansen.com`
 
-Static cyberpunk intro page plus the song list at `/songs/`. Source: `public-site/` → OSS `huhansen-www` → CDN `www.huhansen.cn` (`www_cdn_scope = global`). QA mirror: OSS `huhansen-www-qa` → CDN `www-qa.huhansen.com` (`overseas`, inherited from `cdn_scope`). `GET /api/songs` on that CDN is a separate FC function `www-songs` / `www-songs-qa` (`minInstances` 0) that reads OTS table `www_songs` (PK `song_id`, no search index). The signed-in dashboard edits that table at `pd.huhansen.cn/songs/` (QA: `pd-qa.huhansen.com/songs/`). Each row stores `tags` as a JSON array; an empty array is public, and `hidden` or `learning` keeps the song off the public page. `scripts/www-songs.mjs` can still import rows. The playlist is not checked into git.
+Static cyberpunk intro page plus the song list at `/songs/` and Insights at `/insights/`. Source: `public-site/` → OSS `huhansen-www` → CDN `www.huhansen.cn` (`www_cdn_scope = global`). QA mirror: OSS `huhansen-www-qa` → CDN `www-qa.huhansen.com` (`overseas`, inherited from `cdn_scope`). `GET /api/songs` on that CDN is a separate FC function `www-songs` / `www-songs-qa` (`minInstances` 0) that reads OTS table `www_songs` (PK `song_id`, no search index). `/insights/` and `/insights/<slug>/` HTML plus `GET /api/insights` are FC `www-insights` / `www-insights-qa` (`minInstances` 0) reading `www_insights` (PK `insight_id`, no search index). CDN skips the directory-index rewrite for `/insights` so those paths are not sent to missing OSS objects. Article HTML is cached about 1 day; JSON about 5 minutes; unknown-slug 404s about 3 minutes. Dashboard publish/edit/unpublish attempts a CDN purge. The signed-in dashboard edits songs at `pd.huhansen.cn/songs/` and insights at `pd.huhansen.cn/insights/` (QA: `pd-qa.huhansen.com`). Song rows store `tags` as a JSON array; an empty array is public, and `hidden` or `learning` keeps the song off the public page. `scripts/www-songs.mjs` can still import rows. The playlist is not checked into git. Prod Insights start from an empty table.
 
 1. **Terraform apply** (`create_www_site = true` in both stack tfvars) creates bucket + CDN
 2. DNS:
@@ -137,7 +137,7 @@ Static cyberpunk intro page plus the song list at `/songs/`. Source: `public-sit
 | Cloudflare `huhansen.com` | CNAME (proxied) | `www-qa` | QA Terraform output `www_cdn_cname` |
 
 3. **HTTPS:** prod orders a CAS DV cert for `www.huhansen.cn` (`CDN_DOMAIN=www.huhansen.cn bash terraform/scripts/cdn-ensure-cas-cert.sh`), set `www_cdn_cas_cert_id` in `env/cn-shanghai.tfvars`, re-apply. QA leaves Aliyun CDN SSL off; Cloudflare Universal SSL terminates visitor HTTPS (Flexible, same as `pd-qa`).
-4. **Deploy:** push changes under `public-site/` or run **Actions → Deploy Public Site** (`main` → prod, other branches → QA). Song API code (`functions/www-songs/`) deploys with **Deploy www songs API** after this stack creates the function.
+4. **Deploy:** push changes under `public-site/` or run **Actions → Deploy Public Site** (`main` → prod, other branches → QA). Song API code (`functions/www-songs/`) deploys with **Deploy www songs API** after this stack creates the function. Insights API code (`functions/www-insights/`) deploys with **Deploy www insights API**. First Insights ship: apply Terraform (creates `www_insights` + the function + CDN rules), then Deploy www insights API, then Deploy Public Site (homepage panel CSS/JS), then Deploy API/Web (dashboard editor).
 5. **Import the playlist** (once the table exists): `node scripts/www-songs.mjs --prod import --from mysonglist`
 
 **CDN cache (`cdn_cache.tf` + deploy workflows):**
@@ -145,6 +145,8 @@ Static cyberpunk intro page plus the song list at `/songs/`. Source: `public-sit
 | Asset | CDN edge TTL | OSS `Cache-Control` |
 |---|---|---|
 | `.html` | 1 day (deploy purge refreshes on release) | `max-age=86400` |
+| `/insights/` HTML (no `.html` suffix) | 1 day path TTL; origin `Cache-Control` honored | FC `public, max-age=86400` (404: `max-age=180`) |
+| `GET /api/insights` | 5 minutes | FC `public, max-age=300` |
 | `.css`, `.js`, images, fonts | 30 days | `max-age=2592000` |
 | `robots.txt`, `sitemap.xml` | 1 hour | `max-age=3600` |
 
@@ -167,7 +169,7 @@ Without this, a cached pre-`count` state causes Terraform to **destroy** the liv
 
 ## OTS (no search indexes)
 
-Terraform provisions **8 data tables** on every stack (`terraform/ots.tf`), including `www_songs` so the dashboard can edit the public playlist. We intentionally do **not** create Tablestore **多元索引** (search indexes).
+Terraform provisions **9 data tables** on every stack (`terraform/ots.tf`), including `www_songs` and `www_insights` so the dashboard can edit the public playlist and Insights. We intentionally do **not** create Tablestore **多元索引** (search indexes).
 
 | Reason | Detail |
 |---|---|
@@ -185,7 +187,7 @@ Previously removed indexes: `idx_holdings`, `idx_visits`, `idx_flights`, `idx_tr
 
 | Resource | Name |
 |---|---|
-| OTS | `pd-dash-qa` (8 tables, including `www_songs`, no search indexes) |
+| OTS | `pd-dash-qa` (9 tables, including `www_songs` and `www_insights`, no search indexes) |
 | OSS | `pd-web-qa`, `pd-vault-qa` |
 | FC v3 | `api-qa` (no provisioned instances) |
 | CDN | `pd-qa.huhansen.com` |
@@ -194,11 +196,12 @@ Previously removed indexes: `idx_holdings`, `idx_visits`, `idx_flights`, `idx_tr
 
 | Resource | Name |
 |---|---|
-| OTS | `pd-dashboard` (8 tables, including `www_songs`, no search indexes) |
+| OTS | `pd-dashboard` (9 tables, including `www_songs` and `www_insights`, no search indexes) |
 | OSS | `huhansen-web` (public static + photos + posters), `personal-dashboard-vault` (private FC zips) |
 | OSS (public site) | `huhansen-www` → CDN `www.huhansen.cn` |
-| FC v3 | `api`, `www-songs` (`/api/songs` on `www.huhansen.cn`, no provisioned instances) |
+| FC v3 | `api`, `www-songs` (`/api/songs`), `www-insights` (`/insights` HTML + `/api/insights`, no provisioned instances) |
 | Songs | `www_songs` on the dashboard instance; public read is FC `www-songs` |
+| Insights | `www_insights` on the dashboard instance; public HTML/JSON is FC `www-insights` |
 
 ## Local Terraform (optional)
 

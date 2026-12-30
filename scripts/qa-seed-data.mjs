@@ -145,5 +145,32 @@ export function buildQaSeed(now, recent = now) {
     ],
 
     pd_visit_images: [],
+
+    www_insights: [
+      {
+        insight_id: "qa-insight-usage",
+        slug: "qa-pay-per-use",
+        title_zh: "QA：按量计费",
+        title_en: "QA: bill on usage",
+        body_zh: "这条只存在于 QA，用来看首页洞见块和列表页。",
+        body_en: "QA-only row so the homepage Insights panel and list page have something to show.",
+        tags: JSON.stringify(["qa", "cost"]),
+        status: "published",
+        created_at: now,
+        modified_at: now,
+      },
+      {
+        insight_id: "qa-insight-draft",
+        slug: "qa-draft",
+        title_zh: "QA 草稿",
+        title_en: "QA draft",
+        body_zh: "草稿不应出现在 www-qa 上。",
+        body_en: "This draft must stay off the public QA site.",
+        tags: JSON.stringify(["qa"]),
+        status: "draft",
+        created_at: now,
+        modified_at: now,
+      },
+    ],
   };
 }

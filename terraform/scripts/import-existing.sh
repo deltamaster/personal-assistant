@@ -299,9 +299,13 @@ import_www_cdn_configs() {
   import_cdn_config_match "$domain" "filetype_based_ttl_set" 'alicloud_cdn_domain_config.www_static_long_cache[0]' "file_type" "css,js,jpg,jpeg,png,gif,svg,webp,ico,woff,woff2,ttf,eot"
   import_cdn_config_match "$domain" "filetype_based_ttl_set" 'alicloud_cdn_domain_config.www_seo_meta_cache[0]' "file_type" "txt,xml"
   import_cdn_config_match "$domain" "back_to_origin_url_rewrite" 'alicloud_cdn_domain_config.www_root_index_rewrite[0]' "source_url" "^/$"
+  import_cdn_config_match "$domain" "back_to_origin_url_rewrite" 'alicloud_cdn_domain_config.www_subdir_index_rewrite[0]' "source_url" "^/(?!api/|insights(?:/|$))(.+/)$"
   import_cdn_config_match "$domain" "back_to_origin_url_rewrite" 'alicloud_cdn_domain_config.www_subdir_index_rewrite[0]' "source_url" "^/(?!api/)(.+/)$"
+  import_cdn_config_match "$domain" "back_to_origin_url_rewrite" 'alicloud_cdn_domain_config.www_no_slash_index_rewrite[0]' "source_url" "^/(?!api/|insights(?:/|$))((?:[^./]+/)*[^./]+)$"
   import_cdn_config_match "$domain" "back_to_origin_url_rewrite" 'alicloud_cdn_domain_config.www_no_slash_index_rewrite[0]' "source_url" "^/(?!api/)((?:[^./]+/)*[^./]+)$"
   import_cdn_config_match "$domain" "path_based_ttl_set" 'alicloud_cdn_domain_config.www_songs_no_cache[0]' "path" "/api/songs"
+  import_cdn_config_match "$domain" "path_based_ttl_set" 'alicloud_cdn_domain_config.www_insights_html_cache[0]' "path" "/insights"
+  import_cdn_config_match "$domain" "path_based_ttl_set" 'alicloud_cdn_domain_config.www_insights_json_cache[0]' "path" "/api/insights"
 }
 
 prune_state_prefix() {
@@ -406,6 +410,7 @@ OTS_TABLES=(
   pd_trains
   pd_movies
   www_songs
+  www_insights
 )
 
 if terraform state show alicloud_ots_instance.main >/dev/null 2>&1; then
@@ -442,6 +447,13 @@ if [ -z "${WWW_SONGS_FUNCTION:-}" ]; then
     WWW_SONGS_FUNCTION="www-songs"
   fi
 fi
+if [ -z "${WWW_INSIGHTS_FUNCTION:-}" ]; then
+  if [ "${TF_STACK:-}" = "qa" ]; then
+    WWW_INSIGHTS_FUNCTION="www-insights-qa"
+  else
+    WWW_INSIGHTS_FUNCTION="www-insights"
+  fi
+fi
 if www_site_enabled && configure_aliyun_cli && fc_api GET "/2023-03-30/functions/${WWW_SONGS_FUNCTION}" >/dev/null 2>&1; then
   import_if_missing 'alicloud_fcv3_function.www_songs[0]' "$WWW_SONGS_FUNCTION"
   import_if_missing 'alicloud_fcv3_trigger.www_songs[0]' "${WWW_SONGS_FUNCTION}:http"
@@ -449,6 +461,14 @@ if www_site_enabled && configure_aliyun_cli && fc_api GET "/2023-03-30/functions
   ensure_no_provisioned_instances "$WWW_SONGS_FUNCTION"
 else
   drop_state_if_present 'alicloud_fcv3_provision_config.www_songs[0]'
+fi
+if www_site_enabled && configure_aliyun_cli && fc_api GET "/2023-03-30/functions/${WWW_INSIGHTS_FUNCTION}" >/dev/null 2>&1; then
+  import_if_missing 'alicloud_fcv3_function.www_insights[0]' "$WWW_INSIGHTS_FUNCTION"
+  import_if_missing 'alicloud_fcv3_trigger.www_insights[0]' "${WWW_INSIGHTS_FUNCTION}:http"
+  drop_state_if_present 'alicloud_fcv3_provision_config.www_insights[0]'
+  ensure_no_provisioned_instances "$WWW_INSIGHTS_FUNCTION"
+else
+  drop_state_if_present 'alicloud_fcv3_provision_config.www_insights[0]'
 fi
 
 OSS_WEB_BUCKET="${OSS_WEB_BUCKET:-huhansen-web}"

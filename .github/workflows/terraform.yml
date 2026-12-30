@@ -87,6 +87,7 @@ jobs:
       OSS_WWW_BUCKET: huhansen-www
       WWW_CDN_DOMAIN: www.huhansen.cn
       WWW_SONGS_FUNCTION: www-songs
+      WWW_INSIGHTS_FUNCTION: www-insights
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
       ALICLOUD_ROLE_ARN: ${{ secrets.ALIBABA_CLOUD_ROLE_ARN }}
@@ -236,6 +237,7 @@ jobs:
       OSS_WWW_BUCKET: huhansen-www-qa
       WWW_CDN_DOMAIN: www-qa.huhansen.com
       WWW_SONGS_FUNCTION: www-songs-qa
+      WWW_INSIGHTS_FUNCTION: www-insights-qa
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIBABA_CLOUD_ACCESS_KEY_SECRET }}
       ALICLOUD_ROLE_ARN: ${{ secrets.ALIBABA_CLOUD_ROLE_ARN }}

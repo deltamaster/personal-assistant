@@ -9,6 +9,7 @@ const modules: { href: string; label: string; desc: string; icon: NavIconName }[
   { href: "/portfolio/", label: "Portfolio", desc: "Holdings, risk & NAV", icon: "portfolio" },
   { href: "/travel/", label: "Travel", desc: "Visits, photos & journey stats", icon: "travel" },
   { href: "/songs/", label: "Songs", desc: "Public playlist, hidden rows & edits", icon: "songs" },
+  { href: "/insights/", label: "Insights", desc: "Public 洞见 notes, drafts & publish", icon: "insights" },
 ];
 
 export default function HomePage() {

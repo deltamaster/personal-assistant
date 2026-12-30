@@ -41,7 +41,8 @@
     <meta name="twitter:image" content="https://www.huhansen.cn/portrait.jpg" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/fonts/fonts.css?v=3" />
-    <link rel="stylesheet" href="/styles.css?v=11" />
+    <link rel="stylesheet" href="/styles.css?v=12" />
+    <link rel="stylesheet" href="/insights.css?v=1" />
     <script>
       document.documentElement.classList.add("js-reveal");
       window.setTimeout(function () {
@@ -115,6 +116,7 @@
       </div>
       <nav class="nav" data-i18n-attr="aria-label:sr.nav">
         <a href="#profile">PROFILE</a>
+        <a href="#insights" id="nav-insights" hidden>INSIGHTS</a>
         <a href="#experience">EXPERIENCE</a>
         <a href="#focus">INITIATIVES</a>
         <a href="#skills">SKILLS</a>
@@ -207,9 +209,23 @@
         </div>
       </section>
 
-      <section class="panel panel--experience" id="experience">
+      <section class="panel" id="insights" hidden>
         <div class="panel-header">
           <span class="panel-id">[02]</span>
+          <h2><span class="sr-only" data-i18n="sr.insights">洞见 · </span>INSIGHTS</h2>
+          <span class="panel-line"></span>
+        </div>
+        <div class="panel-body">
+          <div id="insight-home-list" class="insight-home-list"></div>
+          <p>
+            <a class="insight-home-more" href="/insights/" data-i18n="insights.more">全部洞见 →</a>
+          </p>
+        </div>
+      </section>
+
+      <section class="panel panel--experience" id="experience">
+        <div class="panel-header">
+          <span class="panel-id">[03]</span>
           <h2><span class="sr-only" data-i18n="sr.experience">工作经历 · </span>EXPERIENCE</h2>
           <span class="panel-line"></span>
         </div>
@@ -268,7 +284,7 @@
 
       <section class="panel" id="focus">
         <div class="panel-header">
-          <span class="panel-id">[03]</span>
+          <span class="panel-id">[04]</span>
           <h2><span class="sr-only" data-i18n="sr.initiatives">技术领导力 · </span>INITIATIVES</h2>
           <span class="panel-line"></span>
         </div>
@@ -294,7 +310,7 @@
 
       <section class="panel" id="skills">
         <div class="panel-header">
-          <span class="panel-id">[04]</span>
+          <span class="panel-id">[05]</span>
           <h2><span class="sr-only" data-i18n="sr.skills">技能专长 · </span>SKILLS</h2>
           <span class="panel-line"></span>
         </div>
@@ -328,7 +344,7 @@
 
       <section class="panel panel--life" id="life">
         <div class="panel-header">
-          <span class="panel-id">[05]</span>
+          <span class="panel-id">[06]</span>
           <h2><span class="sr-only" data-i18n="sr.life">个人生活 · </span>LIFE</h2>
           <span class="panel-line"></span>
         </div>
@@ -352,7 +368,7 @@
 
       <section class="panel" id="tools">
         <div class="panel-header">
-          <span class="panel-id">[06]</span>
+          <span class="panel-id">[07]</span>
           <h2><span class="sr-only" data-i18n="sr.tools">实用工具 · </span>TOOLS</h2>
           <span class="panel-line"></span>
         </div>
@@ -417,7 +433,7 @@
 
       <section class="panel" id="contact">
         <div class="panel-header">
-          <span class="panel-id">[07]</span>
+          <span class="panel-id">[08]</span>
           <h2><span class="sr-only" data-i18n="sr.contact">联系方式 · </span>CONTACT</h2>
           <span class="panel-line"></span>
         </div>
@@ -477,6 +493,10 @@
       <p class="footer-songs">
         <a href="/tools/" data-i18n="footer.tools">工具箱</a>
         <span aria-hidden="true"> · </span>
+        <span id="footer-insights" hidden>
+          <a href="/insights/" data-i18n="footer.insights">洞见</a>
+          <span aria-hidden="true"> · </span>
+        </span>
         <a href="/songs/" data-i18n="footer.songs">歌单</a>
         <span aria-hidden="true"> · </span>
         <a href="/game/" data-i18n="footer.game">架构演进</a>
@@ -492,7 +512,8 @@
       </p>
     </footer>
 
-    <script src="/i18n.js?v=8"></script>
+    <script src="/i18n.js?v=9"></script>
     <script src="/script.js?v=7"></script>
+    <script src="/insights-home.js?v=1"></script>
   </body>
 </html>

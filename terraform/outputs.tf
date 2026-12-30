@@ -82,6 +82,14 @@ output "www_songs_http_trigger_url" {
   value = var.create_www_site ? alicloud_fcv3_trigger.www_songs[0].http_trigger[0].url_internet : null
 }
 
+output "www_insights_function_name" {
+  value = var.create_www_site ? alicloud_fcv3_function.www_insights[0].function_name : null
+}
+
+output "www_insights_http_trigger_url" {
+  value = var.create_www_site ? alicloud_fcv3_trigger.www_insights[0].http_trigger[0].url_internet : null
+}
+
 output "github_actions_secrets" {
   description = "Values to copy into GitHub Actions repository secrets."
   value = {

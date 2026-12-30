@@ -111,7 +111,7 @@ resource "alicloud_cdn_domain_config" "www_html_short_cache" {
   }
 }
 
-# /songs/ → /songs/index.html. Skip /api/* so the song list function keeps that path.
+# /songs/ → /songs/index.html. Skip /api/* and /insights so Insights HTML stays on FC.
 # OSS REST has no directory index: /songs/ was returning the bucket homepage.
 # Already live on www.huhansen.cn (ConfigId 524411497766912, sequence 2).
 # Import before the next Shanghai apply, or Terraform creates a second copy:
@@ -124,7 +124,7 @@ resource "alicloud_cdn_domain_config" "www_subdir_index_rewrite" {
 
   function_args {
     arg_name  = "source_url"
-    arg_value = "^/(?!api/)(.+/)$"
+    arg_value = "^/(?!api/|insights(?:/|$))(.+/)$"
   }
   function_args {
     arg_name  = "target_url"
@@ -150,7 +150,7 @@ resource "alicloud_cdn_domain_config" "www_no_slash_index_rewrite" {
 
   function_args {
     arg_name  = "source_url"
-    arg_value = "^/(?!api/)((?:[^./]+/)*[^./]+)$"
+    arg_value = "^/(?!api/|insights(?:/|$))((?:[^./]+/)*[^./]+)$"
   }
   function_args {
     arg_name  = "target_url"

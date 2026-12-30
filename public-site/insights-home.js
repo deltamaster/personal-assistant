@@ -1,0 +1,94 @@
+(function () {
+  const panel = document.getElementById("insights");
+  const nav = document.getElementById("nav-insights");
+  const footer = document.getElementById("footer-insights");
+  const list = document.getElementById("insight-home-list");
+  if (!panel || !list) return;
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function lang() {
+    return localStorage.getItem("site-lang") === "en" ? "en" : "zh";
+  }
+
+  function titleFor(item) {
+    if (lang() === "en") return item.title_en || item.title_zh || item.slug;
+    return item.title_zh || item.title_en || item.slug;
+  }
+
+  function excerptFor(item) {
+    if (lang() === "en") return item.excerpt_en || item.excerpt_zh || "";
+    return item.excerpt_zh || item.excerpt_en || "";
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat(lang() === "en" ? "en-US" : "zh-CN", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    }).format(date);
+  }
+
+  function show(on) {
+    panel.hidden = !on;
+    if (nav) nav.hidden = !on;
+    if (footer) footer.hidden = !on;
+  }
+
+  function render(items) {
+    const latest = items.slice(0, 3);
+    list.innerHTML = latest
+      .map((item) => {
+        const href = `/insights/${encodeURIComponent(item.slug)}/`;
+        const tags = (item.tags || [])
+          .map((tag) => `<li><span class="tag">${escapeHtml(tag)}</span></li>`)
+          .join("");
+        return `<article class="insight-card">
+          <a class="insight-card-link" href="${href}">
+            <h3 class="insight-card-title">${escapeHtml(titleFor(item))}</h3>
+            <p class="insight-card-date">${escapeHtml(formatDate(item.created_at))}</p>
+            <p class="insight-card-excerpt">${escapeHtml(excerptFor(item))}</p>
+          </a>
+          ${tags ? `<ul class="tag-list">${tags}</ul>` : ""}
+        </article>`;
+      })
+      .join("");
+  }
+
+  let latest = [];
+
+  fetch("/api/insights", { cache: "no-store" })
+    .then((res) => {
+      if (!res.ok) throw new Error(String(res.status));
+      return res.json();
+    })
+    .then((body) => {
+      const items = Array.isArray(body.insights) ? body.insights : Array.isArray(body) ? body : [];
+      if (!items.length) {
+        show(false);
+        return;
+      }
+      items.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      latest = items;
+      render(latest);
+      show(true);
+    })
+    .catch(() => {
+      show(false);
+    });
+
+  document.querySelectorAll(".lang-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (latest.length) render(latest);
+    });
+  });
+})();

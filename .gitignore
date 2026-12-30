@@ -16,7 +16,9 @@
 /.fc-node-cache/
 /api.zip
 /www-songs.zip
+/www-insights.zip
 functions/www-songs/node_modules/
+functions/www-insights/node_modules/
 
 # production
 /build

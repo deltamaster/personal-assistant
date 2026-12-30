@@ -221,6 +221,12 @@ variable "www_songs_function_name" {
   default     = "www-songs"
 }
 
+variable "www_insights_function_name" {
+  description = "FC function that serves /insights HTML and GET /api/insights on the public site."
+  type        = string
+  default     = "www-insights"
+}
+
 variable "www_cdn_cas_cert_id" {
   description = "CAS CertificateId for www CDN HTTPS. Required for HTTPS on www.huhansen.cn (order via scripts/cdn-ensure-cas-cert.sh)."
   type        = string

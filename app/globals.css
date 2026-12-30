@@ -119,6 +119,61 @@ button:active:not(:disabled) {
   filter: brightness(0.9);
 }
 
+.prose-insights :where(p, ul, ol, pre, blockquote) {
+  margin: 0 0 0.75rem;
+}
+
+.prose-insights :where(h1, h2, h3) {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.prose-insights a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.prose-insights pre {
+  overflow-x: auto;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #071018;
+}
+
+.prose-insights code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+
+.prose-insights :not(pre) > code {
+  color: #f6e84a;
+}
+
+.prose-insights pre code {
+  color: var(--foreground);
+}
+
+.prose-insights .hljs-keyword,
+.prose-insights .hljs-selector-tag,
+.prose-insights .hljs-literal {
+  color: #ff5cc4;
+}
+
+.prose-insights .hljs-string,
+.prose-insights .hljs-attr {
+  color: var(--accent);
+}
+
+.prose-insights .hljs-number,
+.prose-insights .hljs-built_in {
+  color: #f6e84a;
+}
+
+.prose-insights .hljs-comment {
+  color: var(--muted);
+}
+
 .skip-link {
   position: fixed;
   top: 0.5rem;
