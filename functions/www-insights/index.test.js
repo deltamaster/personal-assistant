@@ -105,7 +105,7 @@ test("GET article HTML 404s for drafts and unknown slugs", async () => {
     assert.match(draft.body, /<title>未找到 · Not found · 洞见<\/title>/);
     assert.match(draft.body, /property="og:title" content="未找到 · Not found · 洞见"/);
     assert.match(draft.body, /"title":"Not found · Insights"/);
-    assert.match(draft.body, /insights\.js\?v=29/);
+    assert.match(draft.body, /insights\.js\?v=30/);
     assert.doesNotMatch(draft.body, /秘密/);
     const draftJson = await handler({
       requestContext: { http: { method: "GET", path: "/api/insights" } },
@@ -152,8 +152,8 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(response.body, /中文正文/);
     assert.match(response.body, /English body/);
     assert.match(response.body, /insight-share/);
-    assert.match(response.body, /insights-ui\.js\?v=29/);
-    assert.match(response.body, /insights\.css\?v=29/);
+    assert.match(response.body, /insights-ui\.js\?v=30/);
+    assert.match(response.body, /insights\.css\?v=30/);
     assert.match(response.body, /<title>已发布 · Published · 洞见<\/title>/);
     assert.match(response.body, /property="og:title" content="已发布 · Published · 洞见"/);
     assert.match(response.body, /"title":"Published · Insights"/);
@@ -184,7 +184,7 @@ test("GET published article returns both languages in one HTML document", async 
     assert.match(list.body, /insight-card-heading/);
     assert.match(list.body, /insight-share/);
     assert.doesNotMatch(list.body, /insight-card-link/);
-    assert.match(list.body, /insights.css\?v=29/);
+    assert.match(list.body, /insights.css\?v=30/);
     assert.match(list.body, /<title>洞见 · Insights · Hansen Hu<\/title>/);
     assert.match(list.body, /property="og:title" content="洞见 · Insights · Hansen Hu"/);
     assert.match(list.body, /"title":"Insights · Hansen Hu"/);

@@ -49,6 +49,7 @@
       document.title = title;
       setMeta("og:title", title, "property");
       setMeta("twitter:title", title);
+      // Keep the bilingual server title only until this language pass runs.
     }
     if (description) {
       setMeta("description", description);
