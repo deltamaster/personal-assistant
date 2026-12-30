@@ -26,8 +26,18 @@ function publicOrigin() {
   return `https://${fromEnv.replace(/\/$/, "")}`;
 }
 
+const CODE_ASSET_VERSION = "36";
+
 function assetVersion() {
-  return process.env.INSIGHTS_ASSET_VERSION?.trim() || "15";
+  const fromEnv = process.env.INSIGHTS_ASSET_VERSION?.trim() || "";
+  if (/^\d+$/.test(fromEnv) && Number(fromEnv) > Number(CODE_ASSET_VERSION)) {
+    return fromEnv;
+  }
+  return CODE_ASSET_VERSION;
+}
+
+function jsonForScript(value) {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 function formatDate(iso, lang) {
@@ -61,7 +71,7 @@ function tagList(tags) {
     .join("")}</ul>`;
 }
 
-function documentHead({ title, description, canonical, jsonLd }) {
+function documentHead({ title, description, canonical, jsonLd, i18n }) {
   const origin = publicOrigin();
   const v = assetVersion();
   return `<!DOCTYPE html>
@@ -88,6 +98,7 @@ function documentHead({ title, description, canonical, jsonLd }) {
     <link rel="stylesheet" href="/fonts/fonts.css?v=3" />
     <link rel="stylesheet" href="/styles.css?v=13" />
     <link rel="stylesheet" href="/insights.css?v=${escapeHtml(v)}" />
+    ${i18n ? `<script type="application/json" id="insights-head-i18n">${jsonForScript(i18n)}</script>` : ""}
     ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ""}
     <script>
       document.documentElement.classList.add("js-reveal");
@@ -137,6 +148,18 @@ function chrome(inner, { homeLabel = "huhansen.cn" } = {}) {
 
 function localizedTitle(insight, lang) {
   return pickLocalized(insight, lang, "title");
+}
+
+function sideTitle(primary, fallback) {
+  const value = String(primary ?? "").trim();
+  if (value) return value;
+  return String(fallback ?? "").trim();
+}
+
+function bilingualServerTitle(zhTitle, enTitle) {
+  const zh = sideTitle(zhTitle, enTitle);
+  const en = sideTitle(enTitle, zhTitle);
+  return `Insights | 洞见 · ${en} | ${zh} · Hansen Hu`;
 }
 
 function renderedBody(insight, lang) {
@@ -204,13 +227,22 @@ function renderListPage(insights) {
         ${insights.map(listItemHtml).join("\n")}
       </div>
       <p id="insight-end" class="insight-end" hidden></p>
-      <script type="application/json" id="insights-payload">${JSON.stringify(payload).replace(/</g, "\\u003c")}</script>
+      <script type="application/json" id="insights-payload">${jsonForScript(payload)}</script>
   `;
+  const zhTitle = "洞见 · Hansen Hu";
+  const zhDescription = "胡瀚森的洞见：短篇笔记，按标题或标签检索。";
   return (
     documentHead({
-      title: "洞见 · Hansen Hu",
-      description: "胡瀚森的洞见：短篇笔记，按标题或标签检索。",
+      title: "Insights | 洞见 · Hansen Hu",
+      description: zhDescription,
       canonical,
+      i18n: {
+        zh: { title: zhTitle, description: zhDescription },
+        en: {
+          title: "Insights · Hansen Hu",
+          description: "Hansen Hu's insights: short notes, searchable by title or tag.",
+        },
+      },
     }) + chrome(inner)
   );
 }
@@ -222,8 +254,10 @@ function renderArticlePage(insight) {
   const enTitle = localizedTitle(insight, "en");
   const zhBody = pickLocalized(insight, "zh", "body");
   const enBody = pickLocalized(insight, "en", "body");
-  const description =
+  const zhDescription =
     excerptFromMarkdown(insight.body_zh) || excerptFromMarkdown(insight.body_en) || zhTitle.value;
+  const enDescription =
+    excerptFromMarkdown(insight.body_en) || excerptFromMarkdown(insight.body_zh) || enTitle.value;
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -262,13 +296,19 @@ function renderArticlePage(insight) {
         </div>
       </article>
   `;
-  const pageTitle = `${zhTitle.value || enTitle.value} · 洞见`;
+  const zhPageTitle = `${zhTitle.value || enTitle.value} · 洞见`;
+  const enPageTitle = `${enTitle.value || zhTitle.value} · Insights`;
+  const serverTitle = bilingualServerTitle(insight.title_zh, insight.title_en);
   return (
     documentHead({
-      title: pageTitle,
-      description,
+      title: serverTitle,
+      description: zhDescription,
       canonical,
       jsonLd,
+      i18n: {
+        zh: { title: zhPageTitle, description: zhDescription },
+        en: { title: enPageTitle, description: enDescription },
+      },
     }) + chrome(inner)
   );
 }
@@ -285,11 +325,20 @@ function renderNotFoundPage() {
         <p><a href="/insights/" class="lang-zh">返回洞见列表</a><a href="/insights/" class="lang-en" hidden>Back to Insights</a></p>
       </header>
   `;
+  const zhTitle = "未找到 · 洞见";
+  const zhDescription = "这篇洞见不存在或尚未发布。";
   return (
     documentHead({
-      title: "未找到 · 洞见",
-      description: "这篇洞见不存在或尚未发布。",
+      title: "Insights | 洞见 · Not found | 未找到 · Hansen Hu",
+      description: zhDescription,
       canonical,
+      i18n: {
+        zh: { title: zhTitle, description: zhDescription },
+        en: {
+          title: "Not found · Insights",
+          description: "This piece does not exist, or is not published.",
+        },
+      },
     }) + chrome(inner)
   );
 }

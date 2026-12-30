@@ -23,9 +23,45 @@
     return "zh";
   }
 
+  function setMeta(name, content, attr) {
+    const selector = attr ? `meta[${attr}="${name}"]` : `meta[name="${name}"]`;
+    const el = document.querySelector(selector);
+    if (el && content) el.setAttribute("content", content);
+  }
+
+  function readHeadI18n() {
+    const payload = document.getElementById("insights-head-i18n");
+    if (!payload) return null;
+    try {
+      return JSON.parse(payload.textContent || "{}");
+    } catch {
+      return null;
+    }
+  }
+
+  function applyHeadMeta(lang) {
+    const i18n = readHeadI18n();
+    const primary = i18n?.[lang] || {};
+    const fallback = i18n?.[lang === "en" ? "zh" : "en"] || {};
+    const title = primary.title || fallback.title;
+    const description = primary.description || fallback.description;
+    if (title) {
+      document.title = title;
+      setMeta("og:title", title, "property");
+      setMeta("twitter:title", title);
+      // Keep the browser tab title in the language the reader selected.
+    }
+    if (description) {
+      setMeta("description", description);
+      setMeta("og:description", description, "property");
+    }
+    setMeta("og:locale", lang === "en" ? "en_US" : "zh_CN", "property");
+  }
+
   function applyLang(lang) {
     document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
     document.documentElement.classList.toggle("lang-en", lang === "en");
+    applyHeadMeta(lang);
     document.querySelectorAll(".lang-zh").forEach((el) => {
       el.hidden = lang === "en";
     });
