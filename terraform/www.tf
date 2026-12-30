@@ -66,6 +66,25 @@ resource "alicloud_cdn_domain_new" "www" {
   }
 }
 
+# Per-origin Host for the OSS source. Extra origin_host rows for FC (songs,
+# insights) can leave unmatched origins with Host = the CDN domain, which OSS
+# rejects (InvalidBucketName / NonCnameForbidden on www-qa).
+resource "alicloud_cdn_domain_config" "www_oss_origin_host" {
+  count = var.create_www_site && var.create_cdn_domain ? 1 : 0
+
+  domain_name   = alicloud_cdn_domain_new.www[0].domain_name
+  function_name = "origin_host"
+
+  function_args {
+    arg_name  = "origin"
+    arg_value = "${var.oss_www_bucket}.${local.oss_endpoint}"
+  }
+  function_args {
+    arg_name  = "host"
+    arg_value = "${var.oss_www_bucket}.${local.oss_endpoint}"
+  }
+}
+
 resource "alicloud_cdn_domain_config" "www_force_https" {
   count = local.www_cdn_https_active ? 1 : 0
 
