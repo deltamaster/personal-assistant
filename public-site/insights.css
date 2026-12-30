@@ -107,9 +107,12 @@
   color: var(--cyan);
 }
 
-.insight-card-date {
+.insight-card-date,
+.panel-body p.insight-card-date,
+#insights .panel-body p.insight-card-date {
   flex: 0 0 auto;
   margin: 0.18rem 0 0;
+  max-width: none;
   font-family: var(--font-ui-mono);
   font-size: var(--text-sm);
   color: #e8b84a;
